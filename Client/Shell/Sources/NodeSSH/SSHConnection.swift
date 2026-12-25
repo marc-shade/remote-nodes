@@ -3,14 +3,19 @@ import NIOCore
 import NIOPosix
 import NIOSSH
 
-/// One authenticated child per connection. Input is demand driven. Only the
-/// caller owning this session can cancel it or receive its bytes.
+private enum StreamPurpose: Sendable {
+    case primary(SSHChannelPurpose)
+    case video
+}
+
+/// One demand-driven child stream. Only the primary stream owns the transport.
 public final class SSHConnection: @unchecked Sendable {
     public typealias VerifyHost = @Sendable (SSHHostKey) async throws -> Void
     private let lock = NSLock()
     private var parent: Channel?
     private var child: Channel?
-    private var started = false
+    private var purpose: StreamPurpose?
+    private weak var video: SSHConnection?
     private var failure: SSHFailure?
     private var ready: CheckedContinuation<Void, Error>?
     // Keep incoming NIO slices until consumed. Do not rebuild the entire
@@ -37,9 +42,9 @@ public final class SSHConnection: @unchecked Sendable {
     public func connect(to address: SSHEndpoint, method: SSHMethod, purpose: SSHChannelPurpose,
                         verifyHost: @escaping VerifyHost) async throws {
         try lock.withLock {
-            guard !started, failure == nil else { throw SSHFailure.closed }
+            guard self.purpose == nil, failure == nil else { throw SSHFailure.closed }
             if case .desktop(let port) = purpose, port == 0 { throw SSHFailure.endpoint }
-            started = true
+            self.purpose = .primary(purpose)
         }
         try await withTaskCancellationHandler {
             let bootstrap = ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
@@ -62,46 +67,89 @@ public final class SSHConnection: @unchecked Sendable {
                 finish(reason)
                 throw reason
             }
-            let limit = channel.eventLoop.scheduleTask(in: .seconds(90)) { [weak self] in
-                self?.finish(.timeout)
-            }
-            defer { limit.cancel() }
-            try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Void, Error>) in
-                let stopped = lock.withLock {
-                    if failure == nil { parent = channel; ready = reply }
-                    return failure
-                }
-                if let stopped {
-                    channel.close(promise: nil)
-                    reply.resume(throwing: stopped)
-                    return
-                }
-                channel.eventLoop.execute { [weak self] in
-                    guard let self, channel.isActive else { self?.finish(.disconnected); return }
-                    do {
-                        let client = try channel.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
-                        let type: SSHChannelType
-                        switch purpose {
-                        case .shell: type = .session
-                        case .desktop(let port):
-                            guard let local = channel.localAddress else { throw SSHFailure.disconnected }
-                            type = .directTCPIP(.init(targetHost: "127.0.0.1", targetPort: Int(port), originatorAddress: local))
-                        }
-                        let opened = channel.eventLoop.makePromise(of: Channel.self)
-                        opened.futureResult.whenFailure { [weak self] error in
-                            self?.finish(error as? SSHFailure ?? .unsupported)
-                        }
-                        client.createChannel(opened, channelType: type) { [weak self] child, actual in
-                            guard let self, actual == type else { return child.eventLoop.makeFailedFuture(SSHFailure.closed) }
-                            return child.setOption(ChannelOptions.autoRead, value: false).flatMapThrowing {
-                                try child.pipeline.syncOperations.addHandler(StreamEvents(owner: self, purpose: purpose))
-                            }
-                        }
-                    } catch { self.finish(error as? SSHFailure ?? .disconnected) }
-                }
-            }
+            try await openStream(over: channel, purpose: .primary(purpose), timeout: .seconds(90))
         } onCancel: { self.close() }
     }
+
+    /// Start the fixed video companion on this desktop's authenticated SSH
+    /// transport. The caller keeps the desktop open for the lifetime of the video.
+    public func openVideoChannel() async throws -> SSHConnection {
+        let stream = SSHConnection()
+        stream.purpose = .video
+        let transport = try lock.withLock {
+            guard failure == nil, child?.isActive == true else { throw SSHFailure.closed }
+            guard case .primary(.desktop) = purpose, let parent, parent.isActive,
+                  video?.isRunning != true else { throw SSHFailure.unsupported }
+            video = stream
+            return parent
+        }
+        return try await withTaskCancellationHandler {
+            try await stream.openStream(over: transport, purpose: .video, timeout: .seconds(5))
+            guard !Task.isCancelled, stream.isRunning else { throw SSHFailure.closed }
+            return stream
+        } onCancel: { stream.close() }
+    }
+
+    private var isRunning: Bool { lock.withLock { failure == nil } }
+
+    private func openStream(over channel: Channel, purpose: StreamPurpose, timeout: TimeAmount) async throws {
+        let limit = channel.eventLoop.scheduleTask(in: timeout) { [weak self] in
+            self?.finish(.timeout)
+        }
+        defer { limit.cancel() }
+        try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Void, Error>) in
+            let stopped = lock.withLock {
+                if failure == nil {
+                    if case .primary = purpose { parent = channel }
+                    ready = reply
+                }
+                return failure
+            }
+            if let stopped {
+                if case .primary = purpose { channel.close(promise: nil) }
+                reply.resume(throwing: stopped)
+                return
+            }
+            channel.eventLoop.execute { [weak self] in
+                guard let self, self.isRunning else { return }
+                guard channel.isActive else { self.finish(.disconnected); return }
+                do {
+                    let client = try channel.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
+                    let type: SSHChannelType
+                    switch purpose {
+                    case .primary(.shell), .video: type = .session
+                    case .primary(.desktop(let port)):
+                        guard let local = channel.localAddress else { throw SSHFailure.disconnected }
+                        type = .directTCPIP(.init(targetHost: "127.0.0.1", targetPort: Int(port), originatorAddress: local))
+                    }
+                    let opened = channel.eventLoop.makePromise(of: Channel.self)
+                    opened.futureResult.whenFailure { [weak self] error in
+                        self?.finish(error as? SSHFailure ?? .unsupported)
+                    }
+                    client.createChannel(opened, channelType: type) { [weak self] child, actual in
+                        guard let self, self.isRunning, actual == type else {
+                            return child.eventLoop.makeFailedFuture(SSHFailure.closed)
+                        }
+                        return child.setOption(ChannelOptions.autoRead, value: false).flatMapThrowing {
+                            try child.pipeline.syncOperations.addHandler(StreamEvents(owner: self, purpose: purpose))
+                        }
+                    }
+                } catch { self.finish(error as? SSHFailure ?? .disconnected) }
+            }
+        }
+    }
+
+    // Retain the session before exec so a timeout or cancellation can close it
+    // even if the server never acknowledges the command.
+    fileprivate func beginExec(_ stream: Channel) -> Bool {
+        lock.withLock {
+            guard failure == nil, ready != nil else { return false }
+            child = stream
+            return true
+        }
+    }
+
+    fileprivate var needsRead: Bool { lock.withLock { pending != nil } }
 
     fileprivate func connected(_ stream: Channel) {
         let reply = lock.withLock {
@@ -118,6 +166,8 @@ public final class SSHConnection: @unchecked Sendable {
         guard failure == nil else { lock.unlock(); return }
         failure = reason
         let socket = parent, stream = child, start = ready, wait = pending, notify = disconnected
+        let companion = video
+        video = nil
         parent = nil
         child = nil
         ready = nil
@@ -128,6 +178,7 @@ public final class SSHConnection: @unchecked Sendable {
             bufferedBytes = 0
         }
         lock.unlock()
+        companion?.finish(reason)
         start?.resume(throwing: reason)
         wait?.1.resume(throwing: reason)
         stream?.close(promise: nil)
@@ -209,7 +260,10 @@ public final class SSHConnection: @unchecked Sendable {
     }
 
     public func resize(columns: Int, rows: Int) {
-        guard let channel = lock.withLock({ child }) else { return }
+        guard let channel = lock.withLock({ () -> Channel? in
+            guard case .primary(.shell) = purpose else { return nil }
+            return child
+        }) else { return }
         channel.triggerUserOutboundEvent(SSHChannelRequestEvent.WindowChangeRequest(
             terminalCharacterWidth: min(max(1, columns), 65535), terminalRowHeight: min(max(1, rows), 65535),
             terminalPixelWidth: 0, terminalPixelHeight: 0), promise: nil)
@@ -282,17 +336,22 @@ private final class ConnectionEvents: ChannelInboundHandler {
 private final class StreamEvents: ChannelInboundHandler {
     typealias InboundIn = SSHChannelData
     private weak var owner: SSHConnection?
-    private let purpose: SSHChannelPurpose
-    private enum Stage { case pty, shell, ready }
+    private let purpose: StreamPurpose
+    private enum Stage { case pty, start, ready }
     private var stage = Stage.pty
-    init(owner: SSHConnection, purpose: SSHChannelPurpose) { self.owner = owner; self.purpose = purpose }
+    init(owner: SSHConnection, purpose: StreamPurpose) { self.owner = owner; self.purpose = purpose }
 
     func channelActive(context: ChannelHandlerContext) {
         switch purpose {
-        case .desktop:
+        case .primary(.desktop):
             stage = .ready
             owner?.connected(context.channel)
-        case .shell(let columns, let rows):
+        case .video:
+            guard owner?.beginExec(context.channel) == true else { context.close(promise: nil); return }
+            stage = .start
+            context.triggerUserOutboundEvent(SSHChannelRequestEvent.ExecRequest(
+                command: #"exec "$HOME/.local/bin/remote-nodes-video""#, wantReply: true), promise: nil)
+        case .primary(.shell(let columns, let rows)):
             context.triggerUserOutboundEvent(SSHChannelRequestEvent.PseudoTerminalRequest(wantReply: true,
                 term: "xterm-256color", terminalCharacterWidth: min(max(1, columns), 65535),
                 terminalRowHeight: min(max(1, rows), 65535), terminalPixelWidth: 0, terminalPixelHeight: 0,
@@ -304,9 +363,9 @@ private final class StreamEvents: ChannelInboundHandler {
         if event is ChannelSuccessEvent {
             switch stage {
             case .pty:
-                stage = .shell
+                stage = .start
                 context.triggerUserOutboundEvent(SSHChannelRequestEvent.ShellRequest(wantReply: true), promise: nil)
-            case .shell:
+            case .start:
                 stage = .ready
                 owner?.connected(context.channel)
             case .ready: break
@@ -320,11 +379,19 @@ private final class StreamEvents: ChannelInboundHandler {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let part = unwrapInboundIn(data)
         guard case .byteBuffer(let buffer) = part.data else { owner?.finish(.unsupported); return }
-        if case .desktop = purpose, part.type != .channel {
-            owner?.finish(.unsupported)
-            return
+        if part.type != .channel {
+            switch purpose {
+            case .primary(.shell): break
+            case .video where part.type == .stdErr: return
+            default: owner?.finish(.unsupported); return
+            }
         }
         owner?.append(buffer)
+    }
+    func channelReadComplete(context: ChannelHandlerContext) {
+        // A read containing only stderr consumed NIO's demand, not the caller's.
+        if case .video = purpose, owner?.needsRead == true { context.read() }
+        context.fireChannelReadComplete()
     }
     func channelInactive(context: ChannelHandlerContext) {
         owner?.finish(.disconnected)

@@ -218,6 +218,21 @@ struct HostTrustControls: View {
         verifiedFingerprint = key.fingerprint
     }
 
+    func openVideoChannel() async throws -> SSHConnection {
+        guard let active, let request = current, let target = prepared?.0,
+              let pin = verifiedFingerprint,
+              HostKeys.stored(host: target.host, port: target.port) == pin else {
+            throw SSHFailure.untrusted
+        }
+        let video = try await active.openVideoChannel()
+        guard !Task.isCancelled, current == request, active === self.active,
+              verifiedFingerprint == pin, HostKeys.stored(host: target.host, port: target.port) == pin else {
+            video.close()
+            throw SSHFailure.untrusted
+        }
+        return video
+    }
+
     func cancelConnection() {
         current = nil
         if let prompt, let parent = prompt.window.sheetParent { parent.endSheet(prompt.window, returnCode: .cancel) }
