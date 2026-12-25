@@ -299,6 +299,7 @@ public final class FramebufferRenderer: @unchecked Sendable {
 
     /// Handle desktop resize.
     public func handleDesktopResize(width: UInt16, height: UInt16) {
+        zlibDecoder.discardScratch()
         framebuffer.resize(width: Int(width), height: Int(height))
         surfacePool.markFullDirty(width: framebuffer.width, height: framebuffer.height)
     }
@@ -654,6 +655,14 @@ struct RawEncodingRenderer {
 /// as required by the RFB specification.
 final class ZlibEncodingRenderer {
     private let inflater = try? RFBZlibStreamInflater()
+    // Keep one staging buffer, just large enough for a 4K BGRA repaint.
+    // A resize discards pixels but must not reset the stream dictionary.
+    private static let scratchLimit = 32 * 1024 * 1024
+    private var scratch = Data()
+
+    func discardScratch() {
+        scratch = Data()
+    }
 
     func render(
         rect: FramebufferRect,
@@ -686,11 +695,15 @@ final class ZlibEncodingRenderer {
         }
         let expectedSize = Int(rect.width) * Int(rect.height)
             * pixelFormat.bytesPerPixel
-        let decompressed: Data
+        // Move the unique storage out until the rectangle has been validated.
+        // Failed decodes never overwrite live pixels or return a partial buffer.
+        var decompressed = Data()
+        swap(&decompressed, &scratch)
         do {
-            decompressed = try inflater.decompress(
-                Data(compressedSlice),
-                maxOutputSize: expectedSize)
+            try inflater.decompress(
+                compressedSlice,
+                maxOutputSize: expectedSize,
+                into: &decompressed)
         } catch {
             throw RenderingError.decompressionFailed(error.localizedDescription)
         }
@@ -706,6 +719,7 @@ final class ZlibEncodingRenderer {
             height: Int(rect.height),
             data: decompressed
         )
+        if expectedSize <= Self.scratchLimit { scratch = decompressed }
     }
 }
 

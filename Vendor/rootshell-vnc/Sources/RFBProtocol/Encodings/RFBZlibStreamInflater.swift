@@ -44,6 +44,17 @@ public final class RFBZlibStreamInflater: @unchecked Sendable {
     /// Inflate one rectangle's compressed bytes while preserving the stream
     /// dictionary for the next rectangle.
     public func decompress(_ input: Data, maxOutputSize: Int) throws -> Data {
+        var output = Data()
+        try decompress(input, maxOutputSize: maxOutputSize, into: &output)
+        return output
+    }
+
+    /// Callers with a serial, repeated output size can keep their own staging
+    /// buffer. The contents are valid only on success and then have exactly
+    /// the number of bytes produced by inflate.
+    package func decompress(
+        _ input: Data, maxOutputSize: Int, into output: inout Data
+    ) throws {
         guard !input.isEmpty else {
             throw VNCProtocolError.protocolViolation("Empty zlib input")
         }
@@ -51,12 +62,11 @@ public final class RFBZlibStreamInflater: @unchecked Sendable {
             throw VNCProtocolError.protocolViolation("Invalid zlib output limit")
         }
 
-        // Inflate directly into the final storage. The previous 64 KiB scratch
-        // loop allocated and zeroed a new Array for every chunk and then copied
-        // every produced byte again through Data.append. Large desktop updates
-        // can contain tens of megabytes of tile data, making that avoidable
-        // copying visible as input latency.
-        var output = Data(count: maxOutputSize)
+        // Keep a same-size allocation across large repaints. Every byte that
+        // survives the final truncation below is written by inflate.
+        if output.count != maxOutputSize {
+            output = Data(count: maxOutputSize)
+        }
         var outputCount = 0
 
         try input.withUnsafeBytes { rawInput in
@@ -126,7 +136,8 @@ public final class RFBZlibStreamInflater: @unchecked Sendable {
             }
         }
 
-        output.count = outputCount
-        return output
+        if output.count != outputCount {
+            output.count = outputCount
+        }
     }
 }
