@@ -23,6 +23,10 @@
 | VNC-1 | Connect to a changing screen, move the viewer to the background, then resume | The initial picture fills the entire framebuffer. On return, fresh complete content arrives or the viewer explains recovery. Quiet desktops alone must not trigger login loops |
 | VNC-2 | Check Mac, trusted TLS and SSH sessions independently | Verify the intended host and transport. Exercise wheel distance, text and pointer transitions, text input and opt-in clipboard in each direction. A locked remote machine never receives an automatic unlock |
 | VNC-3 | Interrupt an established connection, restore it and explicitly disconnect | Show connection state without claiming a reboot from network loss. Stop retries on disconnect, a trust failure or a rejected login |
+| VNC-4 | Hide a fully initialized viewer, show it again, then alternate between visible windows | Supported subscriptions slow only when hidden. A stale image triggers a single refresh. Input and decoder state survive |
+| VNC-5 | Enable Adaptive motion, scroll and drag a changing Mac desktop, then pause | Request a settled refresh only on eligible Apple DCT sessions. Restore normal cadence. No virtual display, reconnect or change to an explicitly selected Lossless profile |
+| VID-1 | Enable [Linux motion video](../Linux/VIDEO.md) and start a matching publisher | Show changing hardware-decoded frames. Preserve the VNC cursor and input. On idle, show VNC. Resume with a new keyframe |
+| VID-2 | Deny the additional SSH channel, stop the helper or send a bad frame sequence | Keep the primary desktop usable. Show VNC status and allow explicit retry. Never open a second login or a PTY for video |
 
 ## Input and resource limits
 
@@ -71,6 +75,17 @@ For the signed sandbox integration check, also install CMake and Ninja and use a
 /usr/bin/python3 -I -B tools/direct.py verify --to "$work/Apps"
 /usr/bin/python3 -I -B tools/checks.py
 ```
+
+## Video checks
+
+Run the NodeSSH tests with the loopback test dependencies installed. The video test covers command refusal, cancellation, delayed channel activation and continued desktop traffic. For an isolated stream check, build the receiver with the same decoder the app uses.
+
+```sh
+xcrun swift test --package-path Client/Shell --scratch-path "$work/NodeSSH" -c release --disable-automatic-resolution --filter VideoChannelTests
+xcrun swiftc -swift-version 6 -O Sources/MotionDecoder.swift Tests/Display/MotionCheck.swift -o "$work/MotionCheck"
+```
+
+The receiver takes the port, width and height as three decimal arguments. Connect its stdin and stdout to the two directions of a disposable publisher’s SSH relay. Use a changing test display. Finish the stream on a packet boundary. Inspect stderr for accepted frames, images different from the first sample, idle markers and compressed bytes. A changed sample confirms motion, not pixel fidelity. This test requires hardware H.264 decode.
 
 ## Run offline VNC tests
 

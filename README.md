@@ -41,6 +41,14 @@ Both editions start empty. They use separate app containers and do not import ea
 4. Open the card. When SSH presents a new host fingerprint, compare it with one obtained independently from the administrator. Stop if it differs.
 5. Drag cards to reorder them. Choose **File → New Category** to group them or turn off **View → Show Categories** for a single grid. In Direct, **View → Widget Layout** controls the order on your desktop.
 
+## Tune scrolling and video
+
+Edit the card, save and reconnect. Existing quality settings stay in place until you change them.
+
+- **Mac account** offers **Adaptive motion** on the existing desktop. This selects Balanced compression and requests a fresh picture after scrolling or dragging settles. Choose **Lossless** for pixel accuracy.
+- **VNC over SSH** on Linux offers [**Linux motion video**](Linux/VIDEO.md). Start the optional helper on the same screen. Check **Stream statistics** for hardware video, VNC fallback and retry. Normal VNC works without the helper.
+- Fully hidden viewers request fewer updates on supported connections. A stale picture gets a refresh request on return. The server determines how quickly new content arrives.
+
 ## Data and trust
 
 Connection details and normalized pictures stay in the app's local storage. Direct shares the computer list and artwork with its widget. Clipboard sharing starts off. Enabling it exchanges plain text with the selected desktop. Read **Remote Nodes → Privacy Policy** before connecting to a shared computer.
@@ -59,4 +67,4 @@ Copyright (c) 2026 Marc Shade. Remote Nodes code and artwork owned by the projec
 
 ## Gaps / not covered
 
-Remote Nodes is a client. It does not install sharing services, unlock a machine after a restart or provide a relay. A background or disconnected viewer may need a reconnect. The Intel build has been exercised under Rosetta. Coverage on physical Intel hardware and every supported macOS version is incomplete.
+Remote Nodes is a client. It does not install sharing services, unlock a machine after a restart or provide a hosted relay. A background or disconnected viewer may need a reconnect. The Intel build has been exercised under Rosetta. Coverage on physical Intel hardware and every supported macOS version is incomplete.

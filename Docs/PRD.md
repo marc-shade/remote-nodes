@@ -22,6 +22,7 @@
 5. **Handle interruption.** Keep the connected host visible, distinguish a lost connection from a confirmed restart, offer recovery without a repeated login loop, and stop retries when a user disconnects or trust fails. Never issue an automatic reboot, unlock, service reset or credential change.
 6. **Control saved information.** When Direct is provisioned, save only with permission after authentication. Separate SSH and screen sharing logins. Forgetting a login must preserve a device key. Explain the consequences of removing a card that owns a key. Keep widget data separate from the app's login storage.
 7. **Create a portrait privately.** Offer initials and file import independently of AI. Require a user action for each generation. Preview artwork before applying it. Save the card to publish it. Do not silently submit computer details, credentials, clipboard contents or remote screens.
+8. **Choose how to stream.** Preserve existing Lossless settings. Offer motion control for the existing Mac screen and optional hardware video for an explicitly shared Linux desktop. A helper failure must leave the VNC controls and picture usable. Reduce work for hidden windows and refresh stale content on return.
 
 ## Distribution
 

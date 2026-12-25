@@ -1,6 +1,13 @@
 # Remote Nodes changelog
 
-**2.6.0 (35) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+**2.6.1 (36) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+
+## 2.6.1 (36)
+
+- Reduce copies and allocations when decoding lossless Zlib rectangles. Preserve the existing picture if a rectangle fails validation.
+- Slow supported subscriptions for hidden desktops and request a fresh image on return when stale. Focus changes alone do not throttle a visible window.
+- Add **Adaptive motion** for Mac screen sharing. Use Balanced compression on the existing display and request a refresh when a burst settles.
+- Add optional [Linux hardware video](Linux/VIDEO.md) over a second SSH channel. Keep VNC for controls, still images and recovery. Check **Stream statistics** for decoder status and manual retry.
 
 ## 2.6.0 (35)
 
