@@ -79,7 +79,7 @@ struct SandboxCheck {
             screen = AnyView(PortraitComposer { _ in fatalError("unexpected consent") })
             size = CGSize(width: 554, height: 408)
         case "privacy", "help":
-            screen = AnyView(StoreGuide(topic: topic == "privacy" ? .privacy : .help))
+            screen = AnyView(AppGuide(topic: topic == "privacy" ? .privacy : .help))
             size = CGSize(width: 602, height: 520)
         case "empty":
             screen = AnyView(Launcher(store: store, open: { _ in fatalError("unexpected open") },
@@ -130,8 +130,8 @@ struct SandboxCheck {
                                 desktop: { _ in fatalError("unexpected desktop") },
                                 terminal: { _ in fatalError("unexpected terminal") })
         try layout(launcher, size: CGSize(width: 840, height: 480))
-        for topic in StoreGuide.Topic.allCases {
-            try layout(StoreGuide(topic: topic), size: CGSize(width: 602, height: 520))
+        for topic in AppGuide.Topic.allCases {
+            try layout(AppGuide(topic: topic), size: CGSize(width: 602, height: 520))
         }
         var updated = node
         updated.portraitPNG = try PortraitArtwork.photo(image)

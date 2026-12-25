@@ -25,15 +25,15 @@ def main():
     work.mkdir(parents=True, exist_ok=True, mode=0o700)
     need(work.resolve() == work, "Use a local cache directory without symbolic links.")
     control = work / "CheckProject"
-    subprocess.run(["/usr/bin/python3", "-I", "-B", "Store/Tests/check_project.py", control],
+    subprocess.run(["/usr/bin/python3", "-I", "-B", "Client/Tests/check_project.py", control],
                    check=True, cwd=ROOT, env=env)
     compile_project(control / "RemoteNodesChecks.xcodeproj", "RemoteNodesChecks", work / "ProbeBuild",
                     ["ARCHS=arm64 x86_64", "ONLY_ACTIVE_ARCH=NO", "DEVELOPMENT_TEAM=" + team,
                      "RN_APP_SIGNER=" + signer])
-    subprocess.run(["/bin/bash", "Store/Tests/build-display.sh", work], check=True, cwd=ROOT, env=env)
+    subprocess.run(["/bin/bash", "Client/Tests/build-display.sh", work], check=True, cwd=ROOT, env=env)
     for arch in (ARCHS if args.both else [os.uname().machine]):
         subprocess.run(["uv", "run", "--no-config", "--no-project", "--python", "3.13",
-                        "--script", "Store/Tests/sandbox.py", work, "Tests/Portraits/GeneratedOwl.png", arch],
+                        "--script", "Client/Tests/sandbox.py", work, "Tests/Portraits/GeneratedOwl.png", arch],
                        check=True, cwd=ROOT, env=env, timeout=180)
 
 

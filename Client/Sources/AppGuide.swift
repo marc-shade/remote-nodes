@@ -2,7 +2,7 @@ import SwiftUI
 
 /// This guide is part of the application. It works without network access and
 /// never needs to know the user's computer list or connection settings.
-struct StoreGuide: View {
+struct AppGuide: View {
     enum Topic: String, CaseIterable, Identifiable {
         case help = "Getting Started"
         case privacy = "Privacy Policy"

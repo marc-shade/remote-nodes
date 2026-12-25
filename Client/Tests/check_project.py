@@ -9,7 +9,7 @@ import plistlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-STORE = ROOT / "RemoteNodesDirect.xcodeproj"
+DIRECT_PROJECT = ROOT / "RemoteNodesDirect.xcodeproj"
 NAME = "RemoteNodesChecks"
 IDENTIFIER = "com.2acrestudios.RemoteNodes.DirectChecks"
 
@@ -29,7 +29,7 @@ def generate(directory):
         raise ValueError("Use a new, empty check directory")
     write(directory / "check-project-owner", b"RemoteNodesChecks\n")
     project = directory / (NAME + ".xcodeproj")
-    plist = plistlib.loads((STORE / "project.pbxproj").read_bytes())
+    plist = plistlib.loads((DIRECT_PROJECT / "project.pbxproj").read_bytes())
     objects = plist["objects"]
     root = objects[plist["rootObject"]]
     group = objects[root["mainGroup"]]
@@ -74,7 +74,7 @@ def generate(directory):
     write(directory / "Checks.entitlements", plistlib.dumps(entitlements))
     ref, build = [hashlib.sha256((NAME + k).encode()).hexdigest()[:24].upper() for k in ["ref", "build"]]
     objects[ref] = dict(isa="PBXFileReference", sourceTree="<absolute>", lastKnownFileType="sourcecode.swift",
-                        path=str(ROOT / "Store/Tests/SandboxCheck.swift"))
+                        path=str(ROOT / "Client/Tests/SandboxCheck.swift"))
     objects[build] = dict(isa="PBXBuildFile", fileRef=ref)
     group["children"].append(ref)
     phase = next(objects[i] for i in app["buildPhases"] if objects[i]["isa"] == "PBXSourcesBuildPhase")
@@ -97,7 +97,7 @@ def generate(directory):
         raise RuntimeError("Unexpected second target")
     write(project / "project.pbxproj", plistlib.dumps(plist, sort_keys=False))
     pin = Path("project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
-    write(project / pin, (STORE / pin).read_bytes())
+    write(project / pin, (DIRECT_PROJECT / pin).read_bytes())
 
 
 if __name__ == "__main__":

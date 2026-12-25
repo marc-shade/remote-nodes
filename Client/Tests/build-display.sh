@@ -1,7 +1,7 @@
 #!/bin/bash
 # A pinned, test-only library. The production VNC client does not link this.
 set -euo pipefail
-src="$PWD/Store/Tests/DisplayServer.c"
+src="$PWD/Client/Tests/DisplayServer.c"
 work="${1:?Use the private test build directory}"
 [[ "$work" = "$HOME/"* && "$work" != "$PWD"* && -f "$src" ]] || exit 64
 cd "$work"

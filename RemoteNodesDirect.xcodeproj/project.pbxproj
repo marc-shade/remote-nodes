@@ -55,39 +55,39 @@
 			<key>children</key>
 			<array>
 				<string>0D27A267852C4ACAA707FD2D</string>
-				<string>BD181CC6B9747240441FBDD8</string>
-				<string>B24EE452019DAC99EC8440A0</string>
-				<string>FFDFFCA428ED9D5191C7CDD9</string>
-				<string>5971F7682C5238684795E220</string>
-				<string>81779DB4B7887639CCCEC4EB</string>
-				<string>1497B1FBA24AED61711A20DB</string>
-				<string>7B1BD23253427F328658A1A1</string>
-				<string>61204F1FEBE8D3066EA7BB3A</string>
-				<string>8B73221C6A5B0D79742F4A96</string>
-				<string>BDDB47DA066EBFD6AADD8ABF</string>
-				<string>ABE0CF015B9677018E923073</string>
-				<string>55C375BD6AA24A9499AD08FE</string>
-				<string>73E909702967D7B6C7205F12</string>
-				<string>E5DF066C50AAB340BB5DFD3C</string>
-				<string>5AE28DED0700A93CDB86ADDC</string>
-				<string>2B40AAF2EF6ED93427FCC604</string>
-				<string>A7292014C9B2717E31D09BB0</string>
-				<string>A8A7A682D57396D4D613FFF9</string>
-				<string>5141712BC66CD7FE03C348EA</string>
-				<string>AF359EE4B4F292E5639E6051</string>
-				<string>B77EB4A1F2DF1B29F7B18614</string>
-				<string>89CBED87A39C6250D5D4E7BD</string>
-				<string>A8C08194AE09507978BCF5ED</string>
-				<string>E29C10EF3333A7498C75CD64</string>
-				<string>80EF7B8D376D733903067418</string>
-				<string>E88F13A92F4DA679307C38FE</string>
-				<string>F02C3AF138BAB20E391D0CE2</string>
-				<string>DF2187F14191526D3F4F4A8B</string>
-				<string>24B3DAEFADA53D664CC5DED2</string>
-				<string>9B0627C8177927B326B63363</string>
-				<string>11BD8849DF649FE692B44787</string>
-				<string>C790E697D7A8633791D94D3A</string>
-				<string>4F51896B70CF12C796E64C0C</string>
+				<string>4E0B6837E500CF132BDF93F3</string>
+				<string>5CDA85BD80EE8D73C211DE78</string>
+				<string>E788436F02183A04A40626FB</string>
+				<string>AA8AA8E34842DC78A08FE3E5</string>
+				<string>AD23A8B061038D27E5836318</string>
+				<string>8F4FD0E32B27D23B2AAEE5E1</string>
+				<string>CF641CFBC966EED1F2AF5878</string>
+				<string>3153446C2756BAFC1C4ED4AC</string>
+				<string>8BBD328346431CE776F5254F</string>
+				<string>768B5821722DCEF7FED9FFD7</string>
+				<string>C10D1412BF740D275DBA5AED</string>
+				<string>4E898689DDCBD300007D2E03</string>
+				<string>0A9A9E544D8D3CA5AE4939C9</string>
+				<string>FF517B89F7A1CC94088928E9</string>
+				<string>13F601EAEAD051F071493E94</string>
+				<string>29166A5EE2DBEA3B83B36ACB</string>
+				<string>D15CDD6B6719E6307F5FFFEA</string>
+				<string>7D931256454A1939AC15207A</string>
+				<string>89E4ACBDA9AE820C4D653716</string>
+				<string>62D3BF506A86AD6089E4EFC0</string>
+				<string>34E10B10D58C794A381228A0</string>
+				<string>2DC5B1C356FC705168841717</string>
+				<string>81343A9CEB5E36B5875ED339</string>
+				<string>E51B7DA037695CC946AA5BF4</string>
+				<string>7640EB94599E05BDE0FDD8C0</string>
+				<string>7723F19BE2688CEE44443203</string>
+				<string>AD2186774AAE69921EE17DF3</string>
+				<string>9E6A59E885EF00BEDE319A6C</string>
+				<string>0C98A25FC6428E7FA01F5578</string>
+				<string>674DEB340229B7A0F0F4CA7A</string>
+				<string>5ACB4491E8874D1D309A7984</string>
+				<string>4A138AAAFF3FAB42EDF1E126</string>
+				<string>9C2948074FE423BDAE7CD23D</string>
 			</array>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
@@ -98,9 +98,9 @@
 			<string>PBXSourcesBuildPhase</string>
 			<key>files</key>
 			<array>
-				<string>E524D0AA8B9756001F1F4A63</string>
-				<string>6499BAE1DC5ECC2F1AE68C03</string>
-				<string>10D249EC179B12AA11DB64CF</string>
+				<string>7DE6AF16A60004E965BADC4D</string>
+				<string>D040BBFD6190AB5808FE0CF6</string>
+				<string>FC34E1A1DD3D533EAC975685</string>
 			</array>
 			<key>buildActionMask</key>
 			<integer>2147483647</integer>
@@ -126,9 +126,9 @@
 				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
 				<string>com.2acrestudios.RemoteNodes.Direct.Widget</string>
 				<key>INFOPLIST_FILE</key>
-				<string>Store/Resources/Widget.plist</string>
+				<string>Client/Resources/Widget.plist</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>Store/Resources/Widget.entitlements</string>
+				<string>Client/Resources/Widget.entitlements</string>
 				<key>PROVISIONING_PROFILE_SPECIFIER</key>
 				<string>$(RN_WIDGET_PROFILE)</string>
 			</dict>
@@ -209,29 +209,29 @@
 			<string>PBXSourcesBuildPhase</string>
 			<key>files</key>
 			<array>
-				<string>0E4340090BC62426AF04511A</string>
-				<string>968E9FBFEFB7C1E736EAD8E7</string>
-				<string>83E93DF787A0999DABF4CAB0</string>
-				<string>423539BDD1931BBC25DA1F39</string>
-				<string>2B67B8CD6A875064870C6C0D</string>
-				<string>E62E583FB611B5D35BBA6638</string>
-				<string>1879560A8C45D82F4CD1CA5A</string>
-				<string>339E5CA2298432D32D838B14</string>
-				<string>663413E4882EC260F69981F8</string>
-				<string>D2AB0C54811C6AB74407137C</string>
-				<string>20946D7CB970716D7F4A20D4</string>
-				<string>64E923ABA624A74862ECE16B</string>
-				<string>FE030C6F385CDB0E142FCC71</string>
-				<string>FF8979F8263EBF46D7AD8673</string>
-				<string>612ADE411CA98D525C44E8EB</string>
-				<string>3F5BE545F3EF59E9E18A6230</string>
-				<string>D2BAA1FB824164ED9121074C</string>
-				<string>DB7F4982D719B8366DA64272</string>
-				<string>19225623612CD8857EBC909E</string>
-				<string>0CB6506901695D391DB17062</string>
-				<string>960BF6438597A80CEB54AA92</string>
-				<string>F824D97ADAEF2686A368608C</string>
-				<string>C16B2CA4355B42C31E371814</string>
+				<string>FB99DAC0C159FF74C8594826</string>
+				<string>893B1956FDB5822AFE1A4EE6</string>
+				<string>85AF3FB91E19CEFF08FBFBDE</string>
+				<string>AF46B584C8C1F14215189E64</string>
+				<string>9B34D98F7516A2B2FDCB5A0B</string>
+				<string>31CB3BEC05356185D87E21AB</string>
+				<string>EBDA47771AA9F2DC6B74D5FF</string>
+				<string>28CF031E9AEE62684C5B2C35</string>
+				<string>31A82AF361B65B07CE1B6895</string>
+				<string>B4C876E5E8A0E93CB6DCFE03</string>
+				<string>473F14BEBDAB9FF081E729C4</string>
+				<string>76C28972287540ECC3951568</string>
+				<string>C0AFCD50832C8F8901CB842D</string>
+				<string>50A6C529FAC442E8BE5DB9D6</string>
+				<string>8A57BE9E5D51A0B74B3EABE4</string>
+				<string>12CF34AA32E3281BEB06EF58</string>
+				<string>CA4EDFDFB44B2A4B6239DABC</string>
+				<string>85D900E6DE013ADBA4871311</string>
+				<string>60079FF7AEB7E7ED38C2C8E0</string>
+				<string>94EC5FEC42D122B6B6B71993</string>
+				<string>7BA3CD05A85A15F2DAD62CB5</string>
+				<string>B1DACA2408FE6C320D680186</string>
+				<string>892E56EEC9122878FFFE6E99</string>
 			</array>
 			<key>buildActionMask</key>
 			<integer>2147483647</integer>
@@ -262,9 +262,9 @@
 				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
 				<string>com.2acrestudios.RemoteNodes.Direct</string>
 				<key>INFOPLIST_FILE</key>
-				<string>Store/Resources/App.plist</string>
+				<string>Client/Resources/App.plist</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>Store/Resources/App.entitlements</string>
+				<string>Client/Resources/App.entitlements</string>
 				<key>PROVISIONING_PROFILE_SPECIFIER</key>
 				<string>$(RN_APP_PROFILE)</string>
 			</dict>
@@ -313,7 +313,7 @@
 			<array>
 				<string>AFC78794EC06416198D69C96</string>
 				<string>F68F1ADD33E657599B52BDAB</string>
-				<string>1AA32F605E1B2841FE17C748</string>
+				<string>7C5067663DAE233BA6E955DE</string>
 			</array>
 		</dict>
 		<key>034438F2DD4C4F4A8A1BE5A5</key>
@@ -410,7 +410,7 @@
 			<array>
 				<string>A582C6238CE447629962D78A</string>
 				<string>376683B3BD0D5638A183D57D</string>
-				<string>1CDF6FBC4C89CBE01F8F4908</string>
+				<string>72A6F9F9FE4C4680D4DF88BD</string>
 			</array>
 		</dict>
 		<key>CE70D02EE603482EA2F114AE</key>
@@ -421,7 +421,7 @@
 			<integer>2147483647</integer>
 			<key>files</key>
 			<array>
-				<string>4DB01082923428AAB1E237F0</string>
+				<string>0E3615FB81DAD76068B99E4C</string>
 			</array>
 			<key>runOnlyForDeploymentPostprocessing</key>
 			<integer>0</integer>
@@ -434,10 +434,10 @@
 			<integer>2147483647</integer>
 			<key>files</key>
 			<array>
-				<string>4A39B3A369EEA1B1E6FDCC5A</string>
-				<string>6EE1A499761EDC1F891D3C82</string>
-				<string>5F554398C7E9BC94AD3063E6</string>
-				<string>E0A91075E462EB870B2F1CDF</string>
+				<string>BFE26FAC4034DFA6EB89ECE1</string>
+				<string>6A5F71798105ACF4B6EC1369</string>
+				<string>D50956B72979D01330506B19</string>
+				<string>B40E0909F7EEE26379D9AE66</string>
 			</array>
 			<key>runOnlyForDeploymentPostprocessing</key>
 			<integer>0</integer>
@@ -475,7 +475,7 @@
 			<array>
 				<string>2C10BBCC47F84C9C98B3F32F</string>
 				<string>9CDD6924B7AA519F867B1863</string>
-				<string>D986058154E57D05B71DBF2D</string>
+				<string>B408B73498065C164DD4C569</string>
 			</array>
 			<key>runOnlyForDeploymentPostprocessing</key>
 			<integer>0</integer>
@@ -510,7 +510,7 @@
 			<key>productRef</key>
 			<string>F68F1ADD33E657599B52BDAB</string>
 		</dict>
-		<key>BD181CC6B9747240441FBDD8</key>
+		<key>4E0B6837E500CF132BDF93F3</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -521,14 +521,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>0E4340090BC62426AF04511A</key>
+		<key>FB99DAC0C159FF74C8594826</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>BD181CC6B9747240441FBDD8</string>
+			<string>4E0B6837E500CF132BDF93F3</string>
 		</dict>
-		<key>B24EE452019DAC99EC8440A0</key>
+		<key>5CDA85BD80EE8D73C211DE78</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -539,14 +539,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>968E9FBFEFB7C1E736EAD8E7</key>
+		<key>893B1956FDB5822AFE1A4EE6</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>B24EE452019DAC99EC8440A0</string>
+			<string>5CDA85BD80EE8D73C211DE78</string>
 		</dict>
-		<key>FFDFFCA428ED9D5191C7CDD9</key>
+		<key>E788436F02183A04A40626FB</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -557,14 +557,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>83E93DF787A0999DABF4CAB0</key>
+		<key>85AF3FB91E19CEFF08FBFBDE</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>FFDFFCA428ED9D5191C7CDD9</string>
+			<string>E788436F02183A04A40626FB</string>
 		</dict>
-		<key>5971F7682C5238684795E220</key>
+		<key>AA8AA8E34842DC78A08FE3E5</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -575,14 +575,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>423539BDD1931BBC25DA1F39</key>
+		<key>AF46B584C8C1F14215189E64</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>5971F7682C5238684795E220</string>
+			<string>AA8AA8E34842DC78A08FE3E5</string>
 		</dict>
-		<key>81779DB4B7887639CCCEC4EB</key>
+		<key>AD23A8B061038D27E5836318</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -593,14 +593,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>2B67B8CD6A875064870C6C0D</key>
+		<key>9B34D98F7516A2B2FDCB5A0B</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>81779DB4B7887639CCCEC4EB</string>
+			<string>AD23A8B061038D27E5836318</string>
 		</dict>
-		<key>1497B1FBA24AED61711A20DB</key>
+		<key>8F4FD0E32B27D23B2AAEE5E1</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -611,14 +611,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>E62E583FB611B5D35BBA6638</key>
+		<key>31CB3BEC05356185D87E21AB</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>1497B1FBA24AED61711A20DB</string>
+			<string>8F4FD0E32B27D23B2AAEE5E1</string>
 		</dict>
-		<key>7B1BD23253427F328658A1A1</key>
+		<key>CF641CFBC966EED1F2AF5878</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -629,14 +629,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>1879560A8C45D82F4CD1CA5A</key>
+		<key>EBDA47771AA9F2DC6B74D5FF</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>7B1BD23253427F328658A1A1</string>
+			<string>CF641CFBC966EED1F2AF5878</string>
 		</dict>
-		<key>61204F1FEBE8D3066EA7BB3A</key>
+		<key>3153446C2756BAFC1C4ED4AC</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -647,14 +647,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>339E5CA2298432D32D838B14</key>
+		<key>28CF031E9AEE62684C5B2C35</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>61204F1FEBE8D3066EA7BB3A</string>
+			<string>3153446C2756BAFC1C4ED4AC</string>
 		</dict>
-		<key>8B73221C6A5B0D79742F4A96</key>
+		<key>8BBD328346431CE776F5254F</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -665,14 +665,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>663413E4882EC260F69981F8</key>
+		<key>31A82AF361B65B07CE1B6895</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>8B73221C6A5B0D79742F4A96</string>
+			<string>8BBD328346431CE776F5254F</string>
 		</dict>
-		<key>BDDB47DA066EBFD6AADD8ABF</key>
+		<key>768B5821722DCEF7FED9FFD7</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -683,14 +683,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>D2AB0C54811C6AB74407137C</key>
+		<key>B4C876E5E8A0E93CB6DCFE03</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>BDDB47DA066EBFD6AADD8ABF</string>
+			<string>768B5821722DCEF7FED9FFD7</string>
 		</dict>
-		<key>ABE0CF015B9677018E923073</key>
+		<key>C10D1412BF740D275DBA5AED</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -701,14 +701,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>20946D7CB970716D7F4A20D4</key>
+		<key>473F14BEBDAB9FF081E729C4</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>ABE0CF015B9677018E923073</string>
+			<string>C10D1412BF740D275DBA5AED</string>
 		</dict>
-		<key>55C375BD6AA24A9499AD08FE</key>
+		<key>4E898689DDCBD300007D2E03</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -719,14 +719,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>64E923ABA624A74862ECE16B</key>
+		<key>76C28972287540ECC3951568</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>55C375BD6AA24A9499AD08FE</string>
+			<string>4E898689DDCBD300007D2E03</string>
 		</dict>
-		<key>73E909702967D7B6C7205F12</key>
+		<key>0A9A9E544D8D3CA5AE4939C9</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -737,14 +737,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>FE030C6F385CDB0E142FCC71</key>
+		<key>C0AFCD50832C8F8901CB842D</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>73E909702967D7B6C7205F12</string>
+			<string>0A9A9E544D8D3CA5AE4939C9</string>
 		</dict>
-		<key>E5DF066C50AAB340BB5DFD3C</key>
+		<key>FF517B89F7A1CC94088928E9</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -755,14 +755,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>FF8979F8263EBF46D7AD8673</key>
+		<key>50A6C529FAC442E8BE5DB9D6</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>E5DF066C50AAB340BB5DFD3C</string>
+			<string>FF517B89F7A1CC94088928E9</string>
 		</dict>
-		<key>5AE28DED0700A93CDB86ADDC</key>
+		<key>13F601EAEAD051F071493E94</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -773,14 +773,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>612ADE411CA98D525C44E8EB</key>
+		<key>8A57BE9E5D51A0B74B3EABE4</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>5AE28DED0700A93CDB86ADDC</string>
+			<string>13F601EAEAD051F071493E94</string>
 		</dict>
-		<key>2B40AAF2EF6ED93427FCC604</key>
+		<key>29166A5EE2DBEA3B83B36ACB</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -791,14 +791,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>3F5BE545F3EF59E9E18A6230</key>
+		<key>12CF34AA32E3281BEB06EF58</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>2B40AAF2EF6ED93427FCC604</string>
+			<string>29166A5EE2DBEA3B83B36ACB</string>
 		</dict>
-		<key>A7292014C9B2717E31D09BB0</key>
+		<key>D15CDD6B6719E6307F5FFFEA</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -809,14 +809,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>D2BAA1FB824164ED9121074C</key>
+		<key>CA4EDFDFB44B2A4B6239DABC</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>A7292014C9B2717E31D09BB0</string>
+			<string>D15CDD6B6719E6307F5FFFEA</string>
 		</dict>
-		<key>A8A7A682D57396D4D613FFF9</key>
+		<key>7D931256454A1939AC15207A</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -827,68 +827,68 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>DB7F4982D719B8366DA64272</key>
+		<key>85D900E6DE013ADBA4871311</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>A8A7A682D57396D4D613FFF9</string>
+			<string>7D931256454A1939AC15207A</string>
 		</dict>
-		<key>5141712BC66CD7FE03C348EA</key>
+		<key>89E4ACBDA9AE820C4D653716</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/App.plist</string>
+			<string>Client/Resources/App.plist</string>
 			<key>lastKnownFileType</key>
 			<string>text.plist.xml</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>AF359EE4B4F292E5639E6051</key>
+		<key>62D3BF506A86AD6089E4EFC0</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/App.entitlements</string>
+			<string>Client/Resources/App.entitlements</string>
 			<key>lastKnownFileType</key>
 			<string>text.plist.entitlements</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>B77EB4A1F2DF1B29F7B18614</key>
+		<key>34E10B10D58C794A381228A0</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/App/PrivacyInfo.xcprivacy</string>
+			<string>Client/Resources/App/PrivacyInfo.xcprivacy</string>
 			<key>lastKnownFileType</key>
 			<string>text.xml</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>4A39B3A369EEA1B1E6FDCC5A</key>
+		<key>BFE26FAC4034DFA6EB89ECE1</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>B77EB4A1F2DF1B29F7B18614</string>
+			<string>34E10B10D58C794A381228A0</string>
 		</dict>
-		<key>E524D0AA8B9756001F1F4A63</key>
+		<key>7DE6AF16A60004E965BADC4D</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>B24EE452019DAC99EC8440A0</string>
+			<string>5CDA85BD80EE8D73C211DE78</string>
 		</dict>
-		<key>6499BAE1DC5ECC2F1AE68C03</key>
+		<key>D040BBFD6190AB5808FE0CF6</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>1497B1FBA24AED61711A20DB</string>
+			<string>8F4FD0E32B27D23B2AAEE5E1</string>
 		</dict>
-		<key>89CBED87A39C6250D5D4E7BD</key>
+		<key>2DC5B1C356FC705168841717</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -899,144 +899,144 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>10D249EC179B12AA11DB64CF</key>
+		<key>FC34E1A1DD3D533EAC975685</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>89CBED87A39C6250D5D4E7BD</string>
+			<string>2DC5B1C356FC705168841717</string>
 		</dict>
-		<key>A8C08194AE09507978BCF5ED</key>
+		<key>81343A9CEB5E36B5875ED339</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/Widget.plist</string>
+			<string>Client/Resources/Widget.plist</string>
 			<key>lastKnownFileType</key>
 			<string>text.plist.xml</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>E29C10EF3333A7498C75CD64</key>
+		<key>E51B7DA037695CC946AA5BF4</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/Widget.entitlements</string>
+			<string>Client/Resources/Widget.entitlements</string>
 			<key>lastKnownFileType</key>
 			<string>text.plist.entitlements</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>80EF7B8D376D733903067418</key>
+		<key>7640EB94599E05BDE0FDD8C0</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/Widget/PrivacyInfo.xcprivacy</string>
+			<string>Client/Resources/Widget/PrivacyInfo.xcprivacy</string>
 			<key>lastKnownFileType</key>
 			<string>text.xml</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>4DB01082923428AAB1E237F0</key>
+		<key>0E3615FB81DAD76068B99E4C</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>80EF7B8D376D733903067418</string>
+			<string>7640EB94599E05BDE0FDD8C0</string>
 		</dict>
-		<key>E88F13A92F4DA679307C38FE</key>
+		<key>7723F19BE2688CEE44443203</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Sources/ShellAccess.swift</string>
+			<string>Client/Sources/ShellAccess.swift</string>
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>19225623612CD8857EBC909E</key>
+		<key>60079FF7AEB7E7ED38C2C8E0</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>E88F13A92F4DA679307C38FE</string>
+			<string>7723F19BE2688CEE44443203</string>
 		</dict>
-		<key>F02C3AF138BAB20E391D0CE2</key>
+		<key>AD2186774AAE69921EE17DF3</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Sources/ShellTerminal.swift</string>
+			<string>Client/Sources/ShellTerminal.swift</string>
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>0CB6506901695D391DB17062</key>
+		<key>94EC5FEC42D122B6B6B71993</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>F02C3AF138BAB20E391D0CE2</string>
+			<string>AD2186774AAE69921EE17DF3</string>
 		</dict>
-		<key>DF2187F14191526D3F4F4A8B</key>
+		<key>9E6A59E885EF00BEDE319A6C</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Sources/ShellTunnel.swift</string>
+			<string>Client/Sources/ShellTunnel.swift</string>
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>960BF6438597A80CEB54AA92</key>
+		<key>7BA3CD05A85A15F2DAD62CB5</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>DF2187F14191526D3F4F4A8B</string>
+			<string>9E6A59E885EF00BEDE319A6C</string>
 		</dict>
-		<key>24B3DAEFADA53D664CC5DED2</key>
+		<key>0C98A25FC6428E7FA01F5578</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Sources/ConnectionRecovery.swift</string>
+			<string>Client/Sources/ConnectionRecovery.swift</string>
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>F824D97ADAEF2686A368608C</key>
+		<key>B1DACA2408FE6C320D680186</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>24B3DAEFADA53D664CC5DED2</string>
+			<string>0C98A25FC6428E7FA01F5578</string>
 		</dict>
-		<key>9B0627C8177927B326B63363</key>
+		<key>674DEB340229B7A0F0F4CA7A</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Sources/StoreGuide.swift</string>
+			<string>Client/Sources/AppGuide.swift</string>
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>C16B2CA4355B42C31E371814</key>
+		<key>892E56EEC9122878FFFE6E99</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>9B0627C8177927B326B63363</string>
+			<string>674DEB340229B7A0F0F4CA7A</string>
 		</dict>
-		<key>11BD8849DF649FE692B44787</key>
+		<key>5ACB4491E8874D1D309A7984</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -1047,14 +1047,14 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>6EE1A499761EDC1F891D3C82</key>
+		<key>6A5F71798105ACF4B6EC1369</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>11BD8849DF649FE692B44787</string>
+			<string>5ACB4491E8874D1D309A7984</string>
 		</dict>
-		<key>C790E697D7A8633791D94D3A</key>
+		<key>4A138AAAFF3FAB42EDF1E126</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
@@ -1065,53 +1065,53 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>5F554398C7E9BC94AD3063E6</key>
+		<key>D50956B72979D01330506B19</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>C790E697D7A8633791D94D3A</string>
+			<string>4A138AAAFF3FAB42EDF1E126</string>
 		</dict>
-		<key>4F51896B70CF12C796E64C0C</key>
+		<key>9C2948074FE423BDAE7CD23D</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXFileReference</string>
 			<key>path</key>
-			<string>Store/Resources/SSHNotices</string>
+			<string>Client/Resources/SSHNotices</string>
 			<key>lastKnownFileType</key>
 			<string>folder</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
-		<key>E0A91075E462EB870B2F1CDF</key>
+		<key>B40E0909F7EEE26379D9AE66</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
-			<string>4F51896B70CF12C796E64C0C</string>
+			<string>9C2948074FE423BDAE7CD23D</string>
 		</dict>
-		<key>1CDF6FBC4C89CBE01F8F4908</key>
+		<key>72A6F9F9FE4C4680D4DF88BD</key>
 		<dict>
 			<key>isa</key>
 			<string>XCLocalSwiftPackageReference</string>
 			<key>relativePath</key>
-			<string>Store/Shell</string>
+			<string>Client/Shell</string>
 		</dict>
-		<key>1AA32F605E1B2841FE17C748</key>
+		<key>7C5067663DAE233BA6E955DE</key>
 		<dict>
 			<key>isa</key>
 			<string>XCSwiftPackageProductDependency</string>
 			<key>package</key>
-			<string>1CDF6FBC4C89CBE01F8F4908</string>
+			<string>72A6F9F9FE4C4680D4DF88BD</string>
 			<key>productName</key>
 			<string>NodeSSH</string>
 		</dict>
-		<key>D986058154E57D05B71DBF2D</key>
+		<key>B408B73498065C164DD4C569</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 			<key>productRef</key>
-			<string>1AA32F605E1B2841FE17C748</string>
+			<string>7C5067663DAE233BA6E955DE</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

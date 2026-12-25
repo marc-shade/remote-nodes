@@ -199,8 +199,8 @@ struct Launcher: View {
         }
         .sheet(item: $store.sheet) { selection in
             switch selection.kind {
-            case .help: StoreGuide(topic: .help)
-            case .privacy: StoreGuide(topic: .privacy)
+            case .help: AppGuide(topic: .help)
+            case .privacy: AppGuide(topic: .privacy)
             case .edit,.add:
                 NodeEditor(node: selection.node ?? Node(id: UUID(), name: "", model: "", badge: "", mode: .apple, system: .mac),
                            isNew: selection.kind == .add, inventoryAddress: nil, save: store.save)

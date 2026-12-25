@@ -78,7 +78,7 @@ def signing_identity(kind):
 
 
 def version():
-    info = read_plist(ROOT / "Store/Resources/App.plist")
+    info = read_plist(ROOT / "Client/Resources/App.plist")
     return info["CFBundleShortVersionString"], info["CFBundleVersion"]
 
 
@@ -190,14 +190,14 @@ def verify(app, kind, signer, team):
     group = team + "." + GROUP
     for (role, identifier), bundle in zip(ROLES, (app, plugins / WIDGET)):
         info = read_plist(bundle / "Contents/Info.plist")
-        template = read_plist(ROOT / f"Store/Resources/{role}.plist")
+        template = read_plist(ROOT / f"Client/Resources/{role}.plist")
         need(info["CFBundleIdentifier"] == identifier and info["RNGroupIdentifier"] == group, "Wrong edition.")
         for key in ("CFBundleShortVersionString", "CFBundleVersion", "CFBundleExecutable", "LSMinimumSystemVersion"):
             need(info[key] == template[key], role + " has an unexpected " + key)
         if role == "App":
             need(info["CFBundleURLTypes"] == template["CFBundleURLTypes"], "Wrong launch scheme.")
         manifest = read_plist(bundle / "Contents/Resources/PrivacyInfo.xcprivacy")
-        need(manifest == read_plist(ROOT / f"Store/Resources/{role}/PrivacyInfo.xcprivacy"), "Privacy manifest mismatch.")
+        need(manifest == read_plist(ROOT / f"Client/Resources/{role}/PrivacyInfo.xcprivacy"), "Privacy manifest mismatch.")
         requirement = f'identifier "{identifier}" and anchor apple generic and certificate leaf = H"{signer}"'
         run("/usr/bin/codesign", "--verify", "--all-architectures", "--strict", "-R=" + requirement, bundle)
         binary = bundle / "Contents/MacOS" / info["CFBundleExecutable"]
@@ -226,7 +226,7 @@ def verify(app, kind, signer, team):
                 need(app_id and not signed.get("com.apple.security.get-task-allow"), "Invalid distribution permissions.")
         verify_profile(bundle, signer, team, app_id, kind)
     resources = app / "Contents/Resources"
-    for folder in (ROOT / "Resources/Licenses", ROOT / "Store/Resources/SSHNotices"):
+    for folder in (ROOT / "Resources/Licenses", ROOT / "Client/Resources/SSHNotices"):
         for src in folder.rglob("*"):
             if src.is_file():
                 need((resources / folder.name / src.relative_to(folder)).read_bytes() == src.read_bytes(),
