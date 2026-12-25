@@ -1,50 +1,62 @@
-<img src="Resources/AppIcon.icon/Assets/Corgi.png" align="right" width="94" alt="Remote Nodes app icon">
+<img src="Resources/AppIcon.icon/Assets/Corgi.png" align="right" width="110" alt="Remote Nodes corgi icon">
 
-# Remote Nodes for macOS
+# Remote Nodes
 
-Open a Mac or Linux desktop, start an SSH terminal and organize your computers in one place. The list starts empty. Each card can have a picture, a preferred connection and a category.
+**Open a remote desktop or SSH terminal from a grid of computers on your Mac.** Give each computer a picture, arrange your cards into categories and connect to a machine you control. Remote Nodes runs locally. It needs no hosted account or developer-operated relay.
 
-**Install from source on your Mac.** This private repository contains two local build options for version 2.6.0 (35). Neither replaces an existing installation. A prebuilt public download is not available yet.
+[Install](INSTALL.md) · [How it works](Docs/SDD.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
-## Quick install
+## Install from source
 
-Use macOS 15 or later and full Xcode with the macOS SDK and Icon Composer support. Open Xcode once to complete setup. The first build needs internet access for pinned Swift packages. You need read access to this repository.
+Use macOS 15 or later and full Xcode with the macOS SDK, Swift 6.1 or newer and Icon Composer support. Open Xcode once to finish setup. Run these commands in a directory without an existing `remote-nodes` folder.
 
 ```sh
-gh repo clone marc-shade/remote-nodes
+git clone https://github.com/marc-shade/remote-nodes.git
 cd remote-nodes
 ./Install.command --local
 ```
 
-Open **Remote Nodes Local** in your home folder’s **Applications** directory. The installer checks the app before and after copying it. It never launches a session, requests admin privileges or changes system trust.
+Open **Remote Nodes Local** in `~/Applications`. This build needs no Apple developer account. The first build downloads pinned Swift packages. The installer checks the app before and after copying and preserves any existing installation.
 
-If you already have an Apple Development identity and want the desktop widget, run `./Install.command` in the same checkout. That builds **Remote Nodes Direct**. The two editions use separate computer lists.
+Prefer a ZIP? [Download the source](https://github.com/marc-shade/remote-nodes/archive/refs/heads/main.zip), expand it, open Terminal in the extracted folder and run `./Install.command --local`. See [installation, updates and troubleshooting](INSTALL.md).
 
-| Feature | Local | Direct |
+## Choose an edition
+
+| | Local | Direct |
 | --- | --- | --- |
-| Screen sharing, trusted TLS, VNC over SSH | Yes | Yes |
-| SSH terminal, portraits and categories | Yes | Yes |
-| Developer certificate required to build | No | Apple Development |
-| Desktop widget | No | Included |
-| Sign-in | One time per session | One time by default. Saving requires matching provisioning profiles |
-| Install location | `~/Applications/Remote Nodes Local.app` | `~/Applications/Remote Nodes Direct.app` |
+| Build and install | `./Install.command --local` | `./Install.command` |
+| Requirements beyond Xcode | None | Apple Development signing identity |
+| Remote desktops and SSH terminals | Yes | Yes |
+| Computer pictures and categories | Yes | Yes |
+| Desktop widget | No | Yes |
+| Sign-in | Once per session | Once per session by default. Saving requires matching provisioning |
 
-[Full installation, updates and troubleshooting](INSTALL.md) also covers downloading the source ZIP without the GitHub CLI. [Packaging and release checks](RELEASE.md) explains what a maintainer must verify before offering a signed disk image.
+Both editions start empty. They use separate app containers and do not import each other's computers. No prebuilt download is included in the source.
 
-## Connect a computer
+## Connect your first computer
 
-1. Choose **File → Add Computer**. Enter an address you have permission to use.
-2. Choose **Desktop** or **Terminal**. For a Mac, enable Screen Sharing on the host. For a tunnel, the SSH service must permit forwarding to the screen-sharing port on that host.
-3. Choose an image file, use initials or generate an illustration. Image Playground appears on supported systems. The manual drawing option involves an explicit copy and paste. Save the card.
-4. Open the card. Compare a new SSH fingerprint with one obtained independently from the computer’s administrator before approving it. A changed fingerprint requires confirmation with the administrator.
-5. Drag cards, use **File → New Category** or turn off **View → Show Categories** for a flat grid. In Direct, use **View → Widget Layout** to follow the app order or arrange widget favorites independently.
+1. Choose **File → Add Computer**. Enter a name and an address you have permission to use.
+2. Choose **Desktop** for Mac screen sharing, VNC with trusted TLS or VNC over SSH. Choose **Terminal** for a shell without opening a desktop. The remote service must already be enabled.
+3. Choose a photo, use initials or create a picture with Image Playground on a supported Mac. You can also copy drawing instructions and paste the result yourself. Save the card.
+4. Open the card. When SSH presents a new host fingerprint, compare it with one obtained independently from the administrator. Stop if it differs.
+5. Drag cards to reorder them. Choose **File → New Category** to group them or turn off **View → Show Categories** for a single grid. In Direct, **View → Widget Layout** controls the order on your desktop.
 
-## How data is handled
+## Data and trust
 
-The app talks to computers you select. It uses no developer-operated account or relay. Text clipboard sharing starts off. Your chosen pictures are stored as normalized square copies. Consider who can see your desktop before adding a widget. See **Remote Nodes → Privacy Policy** in the app.
+Connection details and normalized pictures stay in the app's local storage. Direct shares the computer list and artwork with its widget. Clipboard sharing starts off. Enabling it exchanges plain text with the selected desktop. Read **Remote Nodes → Privacy Policy** before connecting to a shared computer.
 
-The sandboxed build uses Swift, SwiftUI, AppKit, SwiftTerm, SwiftNIO SSH and the included VNC client. Its [dependency licenses](Resources/Licenses), [additional notices](Store/Resources/SSHNotices) and [VNC license](Vendor/rootshell-vnc/LICENSE) travel with the source. The private repository does not grant a general redistribution license for the application.
+## Build and contribute
+
+The macOS app uses SwiftUI and AppKit. In-process SSH uses SwiftNIO SSH and SwiftTerm. The VNC client, its source license and the Metal kernel source are included. Start with the [product requirements](Docs/PRD.md), [design](Docs/SDD.md) and [test specification](Docs/SPEC.md).
+
+- [Contribution guide](CONTRIBUTING.md) and [release notes](CHANGELOG.md)
+- [Maintainer release checks](RELEASE.md) and [third-party notices](THIRD_PARTY.md)
+- [Report a bug](https://github.com/marc-shade/remote-nodes/issues) or [report a security concern privately](SECURITY.md)
+
+## License
+
+Copyright (c) 2026 Marc Shade. Remote Nodes code and artwork owned by the project are available under the [MIT license](LICENSE). You may use, modify, redistribute and sell copies while retaining the copyright and license notice. Third-party code and assets keep their [own licenses and notices](THIRD_PARTY.md).
 
 ## Gaps / not covered
 
-The two source builds are for local use. No App Store product, notarized download, bundled credentials, hosted desktop, background administration service or automatic updater is supplied. A physical Intel Mac, every supported OS version and every remote server configuration have not been tested.
+Remote Nodes is a client. It does not install sharing services, unlock a machine after a restart or provide a relay. A background or disconnected viewer may need a reconnect. The Intel build has been exercised under Rosetta. Coverage on physical Intel hardware and every supported macOS version is incomplete.

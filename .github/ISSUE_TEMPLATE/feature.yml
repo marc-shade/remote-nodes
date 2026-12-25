@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose a workflow or improvement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep host names, accounts, screenshots and credentials private.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do?
+      description: Explain where the current workflow gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Mention Local, Direct or both. Include alternatives and relevant privacy considerations.
+    validations:
+      required: true

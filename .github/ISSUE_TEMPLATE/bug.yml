@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a reproducible problem with Remote Nodes
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Remove addresses, account names, screen contents, keys and credentials.
+        For a confidential problem, follow SECURITY.md instead.
+  - type: input
+    id: platform
+    attributes:
+      label: App and Mac versions
+      description: Include the version or commit, macOS version and Apple silicon or Intel.
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Local
+        - Direct
+        - Unsure
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Build or installation
+        - Computer list, pictures or widget
+        - Mac screen sharing
+        - VNC with trusted TLS
+        - VNC over SSH
+        - SSH terminal
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the remote operating system and server version if relevant. Use generic names.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Describe what happened, how often and whether the issue appeared after an update.
+    validations:
+      required: true

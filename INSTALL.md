@@ -1,19 +1,19 @@
 # Install Remote Nodes on your Mac
 
-**Use Local for the shortest setup or Direct when you need the desktop widget.** Both build from the checked-out source and install into your own Applications folder. Each starts with its own empty computer list. They have separate bundle IDs, URL schemes and storage. A computer added to one will not automatically appear in another.
+**Use Local for a certificate-free install or Direct when you need the desktop widget.** Both build from the checked-out source and install into your own Applications folder. Each starts with its own empty computer list. They have separate bundle IDs, URL schemes and storage. A computer added to one will not automatically appear in another.
 
 ## 1. Get the source
 
 Install full Xcode and complete its first launch. The app requires macOS 15 or later. The project uses Swift 6.1 or later for the SSH package and an Icon Composer app icon. Command Line Tools alone are insufficient. The build scripts use the system Python supplied with the developer tools.
 
-With the GitHub CLI signed in to an account that has repository access, use a directory that does not already contain a folder called `remote-nodes`.
+Choose a directory that does not already contain a folder called `remote-nodes`. With Git installed, run the following.
 
 ```sh
-gh repo clone marc-shade/remote-nodes
+git clone https://github.com/marc-shade/remote-nodes.git
 cd remote-nodes
 ```
 
-Alternatively, open the [private project](https://github.com/marc-shade/remote-nodes) in your browser. Choose **Code → Download ZIP**, expand the archive and open Terminal in the extracted folder. You can also use a standard Git client with authenticated HTTPS or SSH access.
+Alternatively, choose **Code → Download ZIP** on the [GitHub project](https://github.com/marc-shade/remote-nodes). Expand the archive and open Terminal in the extracted folder. GitHub CLI users can also run `gh repo clone marc-shade/remote-nodes` from a new parent directory.
 
 Review the source before running the installer. The first build fetches pinned Swift dependencies. There is no install-time download of a prebuilt Remote Nodes executable. Keep macOS protections enabled. If the origin is unclear or macOS raises a security warning, stop and confirm the source with the maintainer.
 
@@ -25,7 +25,7 @@ Review the source before running the installer. The first build fetches pinned S
 ./Install.command --local
 ```
 
-Xcode signs this app for local execution. It uses the macOS app sandbox and stores the list in this app’s container. No shared widget group is configured. Credentials are used for the current session only. This build is for the computer that compiled it. Do not send the resulting application to another user.
+Use this option if you have no developer account. Xcode signs this app for local execution. It uses the macOS app sandbox and stores the list in this app’s container. No shared widget group is configured. Credentials are used for the current session only. This build is for the computer that compiled it. Do not send the resulting application to another user.
 
 ### Direct with a development certificate
 
@@ -45,7 +45,7 @@ Direct includes the desktop widget. After the first launch, add **Remote Nodes D
 
 ## 3. Verify or change the destination
 
-The following commands inspect an existing installation of this source version. A Local check validates the app's structure and signature without executing a user-supplied binary.
+The following commands inspect an existing installation of this source version. A Local check verifies the app's structure, packaged licenses and signature without executing a user-supplied binary. The Direct check requires the selected Apple Development identity and runs the verified executable's startup check.
 
 ```sh
 /usr/bin/python3 -I -B tools/direct.py verify --local
@@ -77,4 +77,4 @@ A different folder alone does not create a separate catalog. Copies with the sam
 
 ## Gaps / not covered
 
-These instructions cover local source builds. No automatic updates, account enrollment or password migration is performed. Identity changes between locally signed builds can trigger a new macOS data-access confirmation. An app built from source has not undergone Mac App Store review.
+These instructions cover source builds. Updates are manual. The installer does not enroll an account, create a signing identity or migrate passwords. Identity changes between locally signed builds can trigger a new macOS data-access confirmation.

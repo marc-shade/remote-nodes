@@ -1,28 +1,19 @@
-# Check and package Remote Nodes Direct
+# Releasing Remote Nodes on GitHub
 
-**Only a verified Developer ID disk image is eligible for direct download.** Use source builds privately on the Mac that compiles them. The Mac App Store product has its own identifiers, profiles and submission process. Its archive and the personal edition are intentionally absent from this repository.
+**The primary release is source.** A public checkout must build in Local mode with Xcode and no signing account. A signed, notarized Direct disk image is a separate option. It is never a prerequisite for sharing source.
 
-## Test the source
+## Release the source
 
-Run from a clean checkout. Check the version in both targets and confirm that any tag points to the exact revision you tested.
+1. Review the changes since the last accepted revision. Check the version in both app projects and the widget. Update [the changelog](CHANGELOG.md) and document changes to the computer list, sign-in behavior or minimum macOS release.
+2. Check all files and the intended history for private data, credentials, personal artwork and generated development products. Run an independent secret scan and review every match. Keep receipts, local paths and signing metadata outside the published tree.
+3. Review [dependency notices](THIRD_PARTY.md) and compare them against the pinned checkouts. Inspect any change to the sandbox permissions, executable build phases or dependency URLs. Check the application and component licenses inside both apps.
+4. Follow the [test specification](Docs/SPEC.md) in a clean clone. Require the source check, Local install, SSH tests, both architecture checks where available and the signed Direct integration results. Test the documented source ZIP path independently. Confirm reinstall does not overwrite a previous installation.
+5. For a release tag, use the exact tested commit and an unused version. Verify the tag resolves to that commit, publish release notes with the compatibility limits and link to the source. Do not attach a developer build, signing profile, test log, catalog or archive containing debug symbols.
+6. From a separate checkout, confirm GitHub shows the intended license and release notes. Download the source archive, compare paths, content and executable bits to the tag, then run the Local installation instructions. Check that the published links work for the intended audience.
 
-```sh
-/usr/bin/python3 -I -B tools/direct.py check-source
-/usr/bin/python3 -I -B tools/direct.py build --local
-/usr/bin/python3 -I -B tools/direct.py build
-```
+The app installer and verification scripts never push, tag, publish or contact a notarization service. The explicit `notarize` action in `tools/release.py` is the only exception for notarization.
 
-Use the [installation guide](INSTALL.md) to inspect installations and test rollback on a dedicated account. Add `--both` to the build or install command to execute the second slice on Apple silicon with Rosetta. Each build includes both architectures even when only one can execute on the build Mac.
-
-Run the independent loopback integration test with Xcode, an Apple Development identity, CMake, Ninja and uv available.
-
-```sh
-/usr/bin/python3 -I -B tools/checks.py
-```
-
-The test builds a separate signed sandbox client, fetches a checksum-pinned test server and uses Python 3.13 with AsyncSSH. It binds only to `127.0.0.1` and generates temporary credentials in memory. Require `GROUP OK`, `TRUST OK`, `TERMINAL OK`, `DISPLAY OK` and `CHECKS COMPLETE`, with two logins, one terminal, one forward and zero rejected requests. The check uses a generic owl illustration as an image input. It calls no AI provider. Add `--both` on a compatible Apple silicon Mac to repeat for Intel.
-
-## Private packaging rehearsal
+## Optional disk image rehearsal
 
 ```sh
 /usr/bin/python3 -I -B tools/release.py preview --output "$HOME/Downloads/Remote-Nodes-Preview"
@@ -30,7 +21,7 @@ The test builds a separate signed sandbox client, fetches a checksum-pinned test
 
 Use a new output directory. To avoid rebuilding a local Direct app you just compiled, pass `--app` followed by its full path. The script verifies the development signature, creates the disk image with an Applications shortcut, mounts it read-only, copies the app into temporary storage, detaches and checks the copy. A filename containing `LOCAL-ONLY` identifies a private rehearsal. Do not upload that image. The preview makes no request to Apple's notary service.
 
-## Developer ID release
+## Optional signed binary release
 
 1. Review the intended source revision, pinned dependency licenses, image rights, privacy text, signing team and the clean-install test plan. Verify no personal data, signing assets or developer build products are tracked. Keep an independently verified previous release for rollback.
 2. Use a [Developer ID Application certificate](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/) with its private key on the signing Mac. Confirm the team owns both explicit identifiers, `com.2acrestudios.RemoteNodes.Direct` and `com.2acrestudios.RemoteNodes.Direct.Widget`. Use existing matching Developer ID profiles for this release pipeline’s provisioned app and widget. Set `RN_APP_PROFILE` and `RN_WIDGET_PROFILE` in the shell to the exact profile names or UUIDs. The app and widget use `$(DEVELOPMENT_TEAM).com.2acrestudios.RemoteNodes.Direct.catalog`. Check [supported macOS capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-macos/) for the chosen team.
@@ -46,10 +37,13 @@ Use a new output directory. To avoid rebuilding a local Direct app you just comp
 The command creates a fresh build with hardened runtime and timestamped signatures. It first notarizes a ZIP of the app and staples the ticket to the app. It then [packages and signs the DMG](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution), requires a second accepted result, staples the image and checks Gatekeeper on the image and the copied app. It does not publish a GitHub release.
 
 5. Check the new output directory and run `/usr/bin/shasum -a 256 -c SHA256SUMS.txt` inside it. Record the two Apple submission IDs separately. Test a real download on a clean Mac. Require ordinary Finder installation, startup without a security exception, a working widget after refresh, app-only Keychain access and authorized remote connections. Test an upgrade and rollback. Hold the release on any unexpected prompt, identity mismatch, missing resource, launch failure or data loss.
-6. With separate publication approval, create a [GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) tied to the reviewed commit. Attach only the notarized DMG and its matching checksum file. Verify the downloaded bytes. Leave this repository private unless the owner explicitly changes its audience. A private repository's releases require read access. Never attach Xcode archives, test logs or development-signed builds.
 
-If a released build fails a gate, pause distribution, preserve the affected version and notify the owner. Restore the last accepted download only after checking its original digest, notarization and data compatibility. Use a new version or build number for a corrected release.
+6. Only after these checks succeed, attach the notarized DMG and its checksum file to the corresponding [GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository). Download both assets independently and verify the checksum, Gatekeeper result and first launch on a different Mac. Record the exact version and revision.
+
+## Rollback
+
+Pause distribution on a broken fresh install, data loss, unexpected login prompt, signature mismatch, incorrect artifact or incompatible migration. Notify users of the affected release. Do not reuse a published version or move a release tag. Preserve the failing build privately for diagnosis. Point users to the last accepted release only after checking its integrity and data compatibility. See [local rollback steps](INSTALL.md#update-or-roll-back).
 
 ## Gaps / not covered
 
-The notarization path requires Apple Developer Program assets, valid profiles, an existing notarytool profile and approval to submit the artifacts to Apple. The local build and private disk-image checks do not establish a successful distribution run. Clean-account testing, physical Intel coverage and a real downloaded release remain separate checks.
+These are release instructions. They do not certify that a particular binary was notarized or tested on every operating system. The binary path needs separate signing and notarization credentials and an independent download test. Users can build Local without those credentials.

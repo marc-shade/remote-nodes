@@ -225,7 +225,14 @@ def verify(app, kind, signer, team):
             if kind == TYPES[1]:
                 need(app_id and not signed.get("com.apple.security.get-task-allow"), "Invalid distribution permissions.")
         verify_profile(bundle, signer, team, app_id, kind)
+    verify_resources(app)
+    print(f"{kind} verification passed for app and widget on both architectures.", flush=True)
+
+
+def verify_resources(app):
     resources = app / "Contents/Resources"
+    need((resources / "Licenses/RemoteNodes/LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes(),
+         "The application license differs from the source.")
     for folder in (ROOT / "Resources/Licenses", ROOT / "Client/Resources/SSHNotices"):
         for src in folder.rglob("*"):
             if src.is_file():
@@ -237,7 +244,6 @@ def verify(app, kind, signer, team):
     for item in app.rglob("*"):
         need(not item.is_symlink() and item.name.lower() not in {"avatars", "catalog.json", "avatars.json"} and
              item.suffix.lower() not in {".command", ".py", ".sh", ".pem", ".key"}, "Unexpected file in app.")
-    print(f"{kind} verification passed for app and widget on both architectures.", flush=True)
 
 
 def smoke(app, both=False):
@@ -289,7 +295,8 @@ def check_local(app, both, *, execute):
         need("Signature=adhoc" in identity.splitlines() and "runtime" in identity, "Expected Sign to Run Locally.")
         rights = plistlib.loads(run("/usr/bin/codesign", "-d", "--arch", arch, "--entitlements", "-", "--xml", app))
         need(rights == local_rights(), "Unexpected local sandbox permissions.")
-    print("Local app integrity, identity and sandbox permissions checked.", flush=True)
+    verify_resources(app)
+    print("Local app integrity, identity, resources and sandbox permissions checked.", flush=True)
     if execute:
         expected = "Remote Nodes Local {} ({}) | VNC + SSH | One-time sign-in".format(*version())
         for arch in (ARCHS if both else [os.uname().machine]):
