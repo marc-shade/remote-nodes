@@ -1,0 +1,26 @@
+# Xcode and SwiftPM local state
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+.swiftpm/
+__pycache__/
+*.pyc
+# Generated applications, signing materials, logs and local data
+*.app
+*.xcarchive
+*.dSYM
+*.dmg
+*.pkg
+*.zip
+*.log
+*.provisionprofile
+*.mobileprovision
+*.p12
+*.key
+*.pem
+.env
+.env.*
+catalog.json
+avatars.json
