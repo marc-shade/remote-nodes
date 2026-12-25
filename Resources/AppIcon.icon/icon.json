@@ -1,0 +1,13 @@
+{
+  "fill" : { "solid" : "srgb:0.064,0.036,0.103,1.000" },
+  "groups" : [
+    {
+      "name" : "Corgi",
+      "layers" : [
+        { "name" : "Visor", "image-name" : "Corgi.png", "glass" : false }
+      ],
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}

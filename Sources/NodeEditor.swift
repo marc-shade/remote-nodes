@@ -1,0 +1,110 @@
+import SwiftUI
+
+struct NodeEditor: View {
+    @State var node: Node
+    @State private var validation: String?
+    @State private var port = ""
+    @State private var sshPort = ""
+    let isNew: Bool
+    let inventoryAddress: String?
+    let save: (Node) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    func text(_ field: WritableKeyPath<Node,String?>) -> Binding<String> {
+        Binding(get: { node[keyPath: field] ?? "" }, set: { node[keyPath: field] = $0 })
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                NodeIcon(node: node, side: 44)
+                Text(isNew ? "Add Computer" : "Edit Computer").font(.title2.weight(.semibold))
+                Spacer()
+            }.padding(20)
+            Divider()
+            Form {
+                Section("Computer") {
+                    TextField("Name", text: text(\.label))
+                    Picker("Operating system", selection: Binding(get: { node.nodeSystem }, set: { node.system = $0 })) {
+                        ForEach(NodeSystem.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    PortraitControls(node: $node)
+                }
+                Section("Connection") {
+                    Picker("Open portrait with", selection: Binding(get: { node.primaryAction }, set: { node.preferredAction = $0 })) {
+                        ForEach(NodeAction.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    TextField("Host or IP address", text: text(\.host))
+                        .disabled(node.followsFleetAddress == true)
+                    TextField("Screen sharing port", text: $port)
+                    Picker("Authentication", selection: Binding(get: { node.viewerMode }, set: { node.mode = $0 })) {
+                        ForEach(ViewerMode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    TextField("SSH port", text: $sshPort)
+                    if node.viewerMode == .ssh {
+                        Text("The SSH tunnel connects to this computer’s own screen sharing port. You’ll sign in to SSH and screen sharing separately.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if !isNew { HostTrustControls(host: node.endpoint, port: UInt16(sshPort)) }
+                }
+                Section {
+                    Picker("Streaming", selection: Binding(get: { node.effectiveProfile }, set: { node.streamProfile = $0 })) {
+                        ForEach(StreamProfile.allCases.filter { $0 != .accelerated || node.viewerMode == .apple }) { Text($0.rawValue).tag($0) }
+                    }
+                    if node.viewerMode != .apple {
+                        Toggle("Adaptive screen updates", isOn: Binding(
+                            get: { node.usesAdaptiveUpdates }, set: { node.adaptiveUpdates = $0 }))
+                            .help("Request updates ahead during motion and prioritize clicks and typing. Faster motion can use more data. Turn off for older servers or metered links. Reconnect to apply.")
+                    }
+                } footer: {
+                    if node.effectiveProfile == .accelerated {
+                        Text("A compatible Apple silicon Mac creates a virtual display sized to this window over UDP. Signing in as the current console user can blank the physical display.")
+                    } else if node.effectiveProfile == .bandwidth {
+                        Text("Uses 15-bit color to reduce traffic. Gradients and photos may show banding.")
+                    }
+                }
+            }.formStyle(.grouped)
+            if let validation { Text(validation).foregroundStyle(.red).padding(.horizontal) }
+            Divider()
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(isNew ? "Add Computer" : "Save", action: commit)
+                    .keyboardShortcut(.defaultAction)
+            }.padding(14)
+        }.frame(width: 465, height: 540)
+        .onAppear {
+            port = String(node.viewerPort)
+            sshPort = String(node.sshPort ?? 22)
+            node.label = node.displayName
+            node.host = node.endpoint
+        }
+    }
+    private func commit() {
+        let name = node.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, validHost(node.endpoint), let number = UInt16(port), number > 0,
+              node.sshHost?.isEmpty != false || validHost(node.sshEndpoint) else {
+            validation = "Enter a name, a valid host and a port from 1 to 65535."
+            return
+        }
+        guard let ssh = UInt16(sshPort), ssh > 0 else {
+            validation = "Enter an SSH port from 1 to 65535."
+            return
+        }
+        node.sshPort = ssh
+        node.sshHost = nil
+        node.label = name
+        node.port = number
+        if node.sshHost == "" { node.sshHost = nil }
+        if node.avatar == "" { node.avatar = nil }
+        node = node.named(name)
+        do { try save(node); dismiss() } catch { validation = error.localizedDescription }
+    }
+
+}
+extension Node {
+    func named(_ name: String) -> Node {
+        var copy = self
+        copy.name = name
+        copy.badge = String(name.prefix(2)).uppercased()
+        return copy
+    }
+}
