@@ -100,6 +100,16 @@ struct Node: Codable, Identifiable, Equatable {
         return "\(address):\(sshPort ?? 22)"
     }
     var streamProfile: StreamProfile?
+    // Keep the stored profile readable by older installations.
+    var macMotion: Bool?
+    var linuxMotionVideo: Bool?
+    var usesMacMotion: Bool {
+        viewerMode == .apple && effectiveProfile == .balanced && macMotion == true
+    }
+    var usesLinuxVideo: Bool {
+        nodeSystem == .linux && viewerMode == .ssh && effectiveProfile == .balanced &&
+            usesAdaptiveUpdates && linuxMotionVideo == true
+    }
     /// Older catalogs did not store this switch. Use adaptive delivery on
     /// conventional VNC unless the user needs strict request/reply behavior.
     var adaptiveUpdates: Bool?

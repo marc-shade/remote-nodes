@@ -23,7 +23,7 @@ struct NodeEditor: View {
             Form {
                 Section("Computer") {
                     TextField("Name", text: text(\.label))
-                    Picker("Operating system", selection: Binding(get: { node.nodeSystem }, set: { node.system = $0 })) {
+                    Picker("Operating system", selection: Binding(get: { node.nodeSystem }, set: { node.system = $0; node.linuxMotionVideo = nil })) {
                         ForEach(NodeSystem.allCases) { Text($0.rawValue).tag($0) }
                     }
                     PortraitControls(node: $node)
@@ -35,7 +35,11 @@ struct NodeEditor: View {
                     TextField("Host or IP address", text: text(\.host))
                         .disabled(node.followsFleetAddress == true)
                     TextField("Screen sharing port", text: $port)
-                    Picker("Authentication", selection: Binding(get: { node.viewerMode }, set: { node.mode = $0 })) {
+                    Picker("Authentication", selection: Binding(get: { node.viewerMode }, set: {
+                        node.mode = $0
+                        node.linuxMotionVideo = nil
+                        node.macMotion = nil
+                    })) {
                         ForEach(ViewerMode.allCases) { Text($0.rawValue).tag($0) }
                     }
                     TextField("SSH port", text: $sshPort)
@@ -46,16 +50,44 @@ struct NodeEditor: View {
                     if !isNew { HostTrustControls(host: node.endpoint, port: UInt16(sshPort)) }
                 }
                 Section {
-                    Picker("Streaming", selection: Binding(get: { node.effectiveProfile }, set: { node.streamProfile = $0 })) {
+                    Picker("Streaming", selection: Binding(get: { node.effectiveProfile }, set: {
+                        node.streamProfile = $0
+                        if $0 != .balanced { node.macMotion = nil; node.linuxMotionVideo = nil }
+                    })) {
                         ForEach(StreamProfile.allCases.filter { $0 != .accelerated || node.viewerMode == .apple }) { Text($0.rawValue).tag($0) }
+                    }
+                    if node.viewerMode == .apple {
+                        Toggle("Adaptive motion", isOn: Binding(
+                            get: { node.usesMacMotion },
+                            set: { enabled in
+                                if enabled { node.streamProfile = .balanced }
+                                node.macMotion = enabled
+                            }))
+                            .help("Uses Balanced compression on the existing desktop. Reconnect to apply.")
                     }
                     if node.viewerMode != .apple {
                         Toggle("Adaptive screen updates", isOn: Binding(
-                            get: { node.usesAdaptiveUpdates }, set: { node.adaptiveUpdates = $0 }))
+                            get: { node.usesAdaptiveUpdates }, set: {
+                                node.adaptiveUpdates = $0
+                                if !$0 { node.linuxMotionVideo = nil }
+                            }))
                             .help("Request updates ahead during motion and prioritize clicks and typing. Faster motion can use more data. Turn off for older servers or metered links. Reconnect to apply.")
                     }
+                    if node.viewerMode == .ssh && node.nodeSystem == .linux {
+                        Toggle("Linux motion video", isOn: Binding(
+                            get: { node.usesLinuxVideo },
+                            set: { enabled in
+                                if enabled { node.streamProfile = .balanced; node.adaptiveUpdates = true }
+                                node.linuxMotionVideo = enabled
+                            }))
+                            .help("Requires the optional Remote Nodes video helper on this computer and a matching shared display. Uses Balanced compression and adaptive updates. Reconnect to apply.")
+                    }
                 } footer: {
-                    if node.effectiveProfile == .accelerated {
+                    if node.usesLinuxVideo {
+                        Text("Share the same screen with the Linux helper. Reconnect to use video over SSH with VNC fallback. Check Stream statistics for status.")
+                    } else if node.usesMacMotion {
+                        Text("Scroll and drag at up to 60 frames per second. Refresh details as movement settles. This uses Balanced compression on the existing display.")
+                    } else if node.effectiveProfile == .accelerated {
                         Text("A compatible Apple silicon Mac creates a virtual display sized to this window over UDP. Signing in as the current console user can blank the physical display.")
                     } else if node.effectiveProfile == .bandwidth {
                         Text("Uses 15-bit color to reduce traffic. Gradients and photos may show banding.")

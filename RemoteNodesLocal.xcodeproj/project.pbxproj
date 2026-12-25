@@ -52,6 +52,9 @@
 				<string>CF641CFBC966EED1F2AF5878</string>
 				<string>3153446C2756BAFC1C4ED4AC</string>
 				<string>8BBD328346431CE776F5254F</string>
+				<string>4560DA07A57E64962BC5C57B</string>
+				<string>7B39A01DA480D5A0380A909A</string>
+				<string>3DDB0E8276BAAAE0212B2C6D</string>
 				<string>768B5821722DCEF7FED9FFD7</string>
 				<string>C10D1412BF740D275DBA5AED</string>
 				<string>4E898689DDCBD300007D2E03</string>
@@ -95,6 +98,9 @@
 				<string>EBDA47771AA9F2DC6B74D5FF</string>
 				<string>28CF031E9AEE62684C5B2C35</string>
 				<string>31A82AF361B65B07CE1B6895</string>
+				<string>DAEA108FBA31AA502928A8D6</string>
+				<string>A0579D75D0BD780AF94BD9FE</string>
+				<string>1C118C36EDEAC31788232E14</string>
 				<string>B4C876E5E8A0E93CB6DCFE03</string>
 				<string>473F14BEBDAB9FF081E729C4</string>
 				<string>76C28972287540ECC3951568</string>
@@ -527,6 +533,60 @@
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
 			<string>8BBD328346431CE776F5254F</string>
+		</dict>
+		<key>4560DA07A57E64962BC5C57B</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/MacMotionPolicy.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>DAEA108FBA31AA502928A8D6</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>4560DA07A57E64962BC5C57B</string>
+		</dict>
+		<key>7B39A01DA480D5A0380A909A</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/MotionDecoder.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>A0579D75D0BD780AF94BD9FE</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>7B39A01DA480D5A0380A909A</string>
+		</dict>
+		<key>3DDB0E8276BAAAE0212B2C6D</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/MotionVideo.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>1C118C36EDEAC31788232E14</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>3DDB0E8276BAAAE0212B2C6D</string>
 		</dict>
 		<key>768B5821722DCEF7FED9FFD7</key>
 		<dict>

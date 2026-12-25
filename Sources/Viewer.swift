@@ -8,6 +8,8 @@ import NodeSSH
 @MainActor final class Viewer: ObservableObject {
     let node: Node
     let session: VNCSession
+    let macMotion: MacMotionPolicy?
+    let motionVideo: MotionVideo?
     let shell: ShellAccess?
     private var screenFingerprint: String?
     let clipboard: VNCClipboardSynchronizer
@@ -103,9 +105,19 @@ import NodeSSH
             }
         }
         session = VNCSession(configuration: config)
+        macMotion = node.usesMacMotion ? MacMotionPolicy(session: session) : nil
+        if node.usesLinuxVideo {
+            motionVideo = MotionVideo(session: session, port: node.viewerPort) {
+                guard let access else { throw MotionError.inactive }
+                return try await access.openVideoChannel()
+            }
+        } else {
+            motionVideo = nil
+        }
         clipboard = VNCClipboardSynchronizer(session: session)
         clipboard.setHostFocused(false)
         clipboard.setHostWindowActive(false)
+        session.onDisplayVisibilityChanged = { [weak self] _ in self?.updateMotion() }
         session.onServerClipboardText = { [weak self] text in
             guard let receipt = self?.macUpload else { return }
             receipt.replied = true
@@ -232,7 +244,14 @@ import NodeSSH
             self?.clipboardHint = nil
         }
     }
+    func updateMotion() {
+        guard !closed else { return }
+        macMotion?.setActive(session.connectionState.isConnected && session.isDisplayVisible)
+        motionVideo?.update()
+    }
     func clipboardConnectionChanged(_ active: Bool) {
+        if active { updateMotion() }
+        else { macMotion?.setActive(false); motionVideo?.stop() }
         stopTransfer()
         stopMonitoring()
         clipboardStatus = nil
@@ -706,10 +725,29 @@ struct ViewerPane: View {
         .padding(.top, viewer.showingFullDisplay ? max(NSStatusBar.system.thickness,
                      viewer.sessionWindow?.visibleSessionWindow.screen?.safeAreaInsets.top ?? 0) : 0)
         .frame(minWidth: 480, maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
+        .onChange(of: [viewer.session.framebufferWidth, viewer.session.framebufferHeight]) { _, _ in
+            viewer.updateMotion()
+        }
         .onChange(of: viewer.session.connectionState.isConnected && !viewer.awaitingPicture,
                    initial: true) { _, active in
             viewer.clipboardConnectionChanged(active)
         }
+    }
+}
+
+private struct MotionStatus: View {
+    @ObservedObject var video: MotionVideo
+    var body: some View {
+        Text(video.status).font(.callout)
+        if video.canRetry {
+            Button("Retry Linux video") { video.retry() }
+        } else {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                Text(video.statistics).font(.caption.monospacedDigit())
+            }
+        }
+        Divider()
+        Text("VNC connection").font(.caption.bold())
     }
 }
 
@@ -723,7 +761,8 @@ struct StreamInfo: View {
             .popover(isPresented: $open) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Stream statistics").font(.headline)
-                    Text(viewer.node.effectiveProfile.rawValue)
+                    Text(viewer.node.usesMacMotion ? "Adaptive motion" : viewer.node.effectiveProfile.rawValue)
+                    if let video = viewer.motionVideo { MotionStatus(video: video) }
                     if viewer.session.displayRefreshCount > 0 {
                         Text("Screen refreshes \(viewer.session.displayRefreshCount) · Automatic display reconnects \(viewer.session.displayReconnectCount)")
                             .font(.caption).fixedSize(horizontal: false, vertical: true)

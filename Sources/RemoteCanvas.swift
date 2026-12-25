@@ -36,6 +36,9 @@ struct RemoteCanvas: NSViewRepresentable {
 extension Canvas: NSMenuItemValidation {
     convenience init(_ viewer: Viewer) {
         self.init(session: viewer.session, linux: viewer.node.nodeSystem == .linux, viewer: viewer)
+        if let policy = viewer.macMotion {
+            signalMotion = { [weak policy] in policy?.noteMotion() }
+        }
         let key = "MouseWheelSpeed." + viewer.node.id.uuidString
         wheelKey = key
         let saved = UserDefaults.standard.integer(forKey: key)
@@ -176,6 +179,7 @@ final class Canvas: NSView {
         }
     }
     private var video = false
+    private var signalMotion: (() -> Void)?
     private var screenCursor: NSCursor = .arrow
     private var appliedCursor: NSCursor?
     private var hoverFinish: Task<Void, Never>?
@@ -455,6 +459,7 @@ final class Canvas: NSView {
     private func movePointer(_ event: NSEvent) {
         let previous = last
         guard locate(event, clamp: mask != 0) else { endHover(); return }
+        if mask != 0 && last != previous { signalMotion?() }
         guard !linux, !video, !alwaysShowArrow, mask == 0, !scrollingGesture,
               event.type == .mouseMoved || event.type == .mouseEntered,
               NSEvent.pressedMouseButtons == 0,
@@ -538,6 +543,9 @@ final class Canvas: NSView {
         let native = session.getDiagnostics().clientVersion?.isApple == true ||
             session.serverCapabilities?.supportsServerCommand(AppleServerCapabilities.preciseScrollCommand) == true
         let sample = wheel.sample(e, native: native, speed: wheelSpeed, at: last)
+        if sample.deltaX != 0 || sample.deltaY != 0 || sample.pointDeltaX != 0 || sample.pointDeltaY != 0 {
+            signalMotion?()
+        }
         if !native {
             // The transport batches vertical clicks in one write and preserves
             // held buttons. Its conventional fallback omits the horizontal axis.
