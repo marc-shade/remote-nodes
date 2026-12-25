@@ -502,6 +502,8 @@ public actor TransportSession {
     private var portableButtonMask: UInt8 = 0
     private var sentPortablePreferences = false
     private var portableRequestTask: Task<Void, Never>?
+    private var displayDemand: FramebufferDemand = .visible
+    private var displayDemandRevision: UInt64 = 0
     private var allowsPortableReadAhead = false
     /// Whether this connection negotiated Apple's adaptive DCT encoding.
     private let appleDCTRequested: Bool
@@ -1156,6 +1158,8 @@ public actor TransportSession {
         handshakeComplete = false
         cancelPortableRequests()
         portableUpdates = PortableUpdatePacer()
+        displayDemand = .visible
+        displayDemandRevision = 0
         copyRectPixels = 0
         portableButtonMask = 0
         sentPortablePreferences = false
@@ -1934,6 +1938,54 @@ public actor TransportSession {
         let received = await (tcp as? any RFBReceiveProgress)?.lastReceiveUptimeNanoseconds ?? 0
         let picture = max(lastPictureNanos, appleMediaLastVideoIngestNanos)
         return (picture, max(received, lastControlChannelByteNanos, picture))
+    }
+
+    /// Only change the rate at which the server supplies future work. Never
+    /// skip a received rectangle, hold a decoding credit or pause control I/O.
+    /// A revision makes quick hide/show calls safe across actor hops.
+    package func setDisplayDemand(_ demand: FramebufferDemand, revision: UInt64,
+                                  refresh: Bool) async throws {
+        guard revision > displayDemandRevision, handshakeComplete,
+              !isDisconnecting, !disconnectRequested, !terminalDisconnectHandled,
+              !acceptedAppleMediaStream else { return }
+        displayDemandRevision = revision
+        let previous = displayDemand
+        displayDemand = demand
+        if portableUpdates.enabled, previous != demand {
+            cancelPortableRequests()
+            let disablePush = portableUpdates.setDemand(demand)
+            if disablePush {
+                try await sendClientPayload(MessageWriter.enableContinuousUpdates(
+                    width: fbWidth, height: fbHeight, enabled: false))
+                guard displayDemand == demand else { return }
+            }
+            if demand == .visible {
+                try await applyPortableAction(portableUpdates.resumeAction(full: refresh))
+            } else {
+                scheduleReducedRequest()
+            }
+            return
+        }
+
+        if refresh && demand == .visible {
+            try await refreshDisplay()
+        } else if previous != demand, appleAutoUpdateActive, appleAutoUpdateInterval > 0,
+                  appleClassicAutoUpdateRequested, !appleDCTRequested {
+            // Resubscribe on the same session, with the original cap on return.
+            try await sendAppleAutoFrameUpdate()
+        }
+    }
+
+    /// Sharpen a settled Apple DCT screen without initiating failure recovery.
+    /// A portable fallback, an in-flight frame and initial coverage take priority.
+    package func requestMotionRefinement() async throws -> Bool {
+        guard appleDCTRequested, receivedAppleDCTRecord, appleAutoUpdateActive,
+              !awaitingAppleDCTBootstrap, !acceptedAppleMediaStream,
+              !readingFramebufferUpdate, unacknowledgedUpdates == 0,
+              displayDemand == .visible, fbWidth > 0, fbHeight > 0,
+              !Task.isCancelled else { return false }
+        try await refreshDisplay()
+        return true
     }
 
     /// A deliberate repair, separate from subscription keepalives. Preserve
@@ -3297,6 +3349,33 @@ public actor TransportSession {
         portableRequestTask = nil
     }
 
+    /// One incremental request after a completed update, never a periodic
+    /// timer. A static hidden desktop can leave that request pending forever.
+    private func scheduleReducedRequest() {
+        guard let delay = portableUpdates.demand.pollDelay, portableRequestTask == nil,
+              !isDisconnecting, !disconnectRequested, !terminalDisconnectHandled else { return }
+        portableRequestTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+                try await self?.sendReducedRequest()
+            } catch is CancellationError {
+                return
+            } catch {
+                await self?.terminateFromSessionConsumer(
+                    .ioError(error.localizedDescription), origin: "background framebuffer request")
+            }
+        }
+    }
+
+    private func sendReducedRequest() async throws {
+        guard !Task.isCancelled, portableUpdates.demand != .visible else { return }
+        portableRequestTask = nil
+        guard !readingFramebufferUpdate, unacknowledgedUpdates == 0,
+              !isDisconnecting, !disconnectRequested, !terminalDisconnectHandled,
+              fbWidth > 0, fbHeight > 0 else { return }
+        try await sendOneShotFramebufferUpdateRequest(incremental: true)
+    }
+
     private func applyPortableAction(_ action: PortableUpdatePacer.Action) async throws {
         guard fbWidth > 0, fbHeight > 0, !isDisconnecting, !terminalDisconnectHandled else { return }
         switch action {
@@ -3314,7 +3393,11 @@ public actor TransportSession {
             }
             try await sendOneShotFramebufferUpdateRequest(incremental: false)
         case .poll:
-            try await sendOneShotFramebufferUpdateRequest(incremental: true)
+            if portableUpdates.demand == .visible {
+                try await sendOneShotFramebufferUpdateRequest(incremental: true)
+            } else {
+                scheduleReducedRequest()
+            }
         case .paced:
             try await pacePortableRequests(afterFrame: true)
         }
@@ -5154,7 +5237,8 @@ public actor TransportSession {
         }
         var payload = Data()
         if appleAutoUpdateActive {
-            payload.append(appleAutoFrameUpdateMessage(intervalMilliseconds: appleAutoUpdateInterval))
+            payload.append(appleAutoFrameUpdateMessage(
+                intervalMilliseconds: displayDemand.losslessInterval(appleAutoUpdateInterval)))
         }
         payload.append(ClientMessage.framebufferUpdateRequest(
             incremental: false,
@@ -5362,7 +5446,8 @@ public actor TransportSession {
         guard appleDCTRequested || appleClassicAutoUpdateRequested,
               stateMachine.negotiatedVersion?.isApple == true else { return }
         try await sendClientPayload(
-            appleAutoFrameUpdateMessage(intervalMilliseconds: appleAutoUpdateInterval))
+            appleAutoFrameUpdateMessage(
+                intervalMilliseconds: displayDemand.losslessInterval(appleAutoUpdateInterval)))
         framebufferRequestSentNanos = DispatchTime.now().uptimeNanoseconds
     }
 

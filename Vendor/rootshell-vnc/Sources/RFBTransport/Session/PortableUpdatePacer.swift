@@ -1,5 +1,24 @@
 import Foundation
 
+/// A secondary video feed still needs a current fallback. A fully hidden
+/// viewer has no such latency requirement. Neither mode stops the read loop.
+package enum FramebufferDemand: Sendable, Equatable {
+    case visible, auxiliary, hidden
+
+    var pollDelay: Duration? {
+        switch self {
+        case .visible: nil
+        case .auxiliary: .milliseconds(250)
+        case .hidden: .seconds(1)
+        }
+    }
+
+    func losslessInterval(_ normal: Int32) -> Int32 {
+        // Zero is a different negotiation (DCT or uncapped). Leave it alone.
+        self == .hidden && normal > 0 ? max(1_000, normal) : normal
+    }
+}
+
 /// Actor-confined policy for a conventional RFB connection. One server reply
 /// can satisfy several requests (RFC 6143 §7.5.3), so never count responses as
 /// individual request acknowledgements. Bound speculative work by both time
@@ -52,6 +71,42 @@ struct PortableUpdatePacer {
     private var recoveryPictures = 0
     private var lastRecoveryPicture: UInt64?
     private var resumeAfterMotion = false
+    private(set) var demand: FramebufferDemand = .visible
+
+    /// Returns true only when the client must terminate a push subscription.
+    /// Keep the pending end-of-continuous-updates acknowledgement across a
+    /// quick return. It must never look like the server rejecting a new push.
+    mutating func setDemand(_ value: FramebufferDemand) -> Bool {
+        guard enabled, demand != value else { return false }
+        let disablePush = delivery == .continuous
+        if disablePush {
+            delivery = .requested
+            expectingPushStop = true
+            pushPauses &+= 1
+        }
+        demand = value
+        stopPacing()
+        lastPicture = nil
+        inputStarted = nil
+        inputRequestSent = nil
+        lastInput = nil
+        slowInputs = 0
+        pushPaused = false
+        recoveryPictures = 0
+        lastRecoveryPicture = nil
+        resumeAfterMotion = false
+        return disablePush
+    }
+
+    /// Resume without waiting for a new incremental update on a static screen.
+    mutating func resumeAction(full: Bool) -> Action {
+        guard enabled, demand == .visible else { return .wait }
+        if supportsPush && sawPixels && !expectingPushStop && !pushPaused {
+            delivery = .continuous
+            return full ? .full : .subscribe
+        }
+        return full ? .full : .poll
+    }
 
     mutating func begin(frameRate: Int) {
         self = Self()
@@ -73,7 +128,7 @@ struct PortableUpdatePacer {
     /// Called at the serialized write, once per batch. Only retain timings.
     /// Never put speculative requests ahead of the key or button transition.
     mutating func input(at now: UInt64, motion: Bool) -> InputAction {
-        guard enabled, sawPixels else { return .none }
+        guard enabled, sawPixels, demand == .visible else { return .none }
         if motion {
             resumeAfterMotion = true
             slowInputs = 0
@@ -133,6 +188,10 @@ struct PortableUpdatePacer {
         guard enabled, !pushEnded else { return .wait }
         if expectingPushStop {
             expectingPushStop = false
+            if demand == .visible && !pushPaused && supportsPush && sawPixels {
+                delivery = .continuous
+                return .subscribe
+            }
             return .wait
         }
         if pushPaused {
@@ -150,7 +209,7 @@ struct PortableUpdatePacer {
             return .poll
         }
         supportsPush = true
-        guard sawPixels else { return .wait }
+        guard sawPixels, demand == .visible else { return .wait }
         delivery = .continuous
         return .subscribe
     }
@@ -210,6 +269,7 @@ struct PortableUpdatePacer {
             sawPixels = true
             receivedPicture(started: started, at: received ?? finished)
         }
+        if demand != .visible && sawPixels { return .poll }
         if delivery == .continuous { return .wait }
         if let sent = inputRequestSent, started < sent {
             // The input already carried an incremental request for the next
@@ -234,7 +294,7 @@ struct PortableUpdatePacer {
             slowInputs = 0
             lastRecoveryPicture = nil
         }
-        if supportsPush && sawPixels {
+        if supportsPush && sawPixels && !expectingPushStop && demand == .visible {
             delivery = .continuous
             return .subscribe
         }

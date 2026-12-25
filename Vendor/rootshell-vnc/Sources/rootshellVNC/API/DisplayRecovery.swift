@@ -34,6 +34,21 @@ struct DisplayRecovery {
         }
     }
 
+    /// A hidden session can already have a current decoded picture. Only ask
+    /// for a new base if it is stale, or a different feed just stopped. Never
+    /// restart an in-flight probe or override bootstrap or stalled safeguards.
+    mutating func requestOnReturn(at now: UInt64, picture: UInt64, fallback: Bool) -> Bool {
+        switch phase {
+        case .idle: break
+        case .waiting(_, let delay) where delay == Self.second || (fallback && delay == 4 * Self.second):
+            break
+        default: return false
+        }
+        guard fallback || (picture > 0 && elapsed(now, picture) >= 3 * Self.second) else { return false }
+        if let lastProbe, elapsed(now, lastProbe) < (fallback ? 2 : 12) * Self.second { return false }
+        return probe(at: now) == .request
+    }
+
     mutating func input(at now: UInt64) {
         guard case .idle = phase else { return }
         phase = .waiting(since: now, delay: 4 * Self.second)

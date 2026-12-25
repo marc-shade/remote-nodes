@@ -1102,6 +1102,7 @@ public final class VNCSession {
         didSet {
             guard oldValue != isPictureInPictureActive else { return }
             lastPictureInPictureFrame = nil
+            updateDisplayDemand()
             #if canImport(UIKit) && !targetEnvironment(macCatalyst)
             // PiP can start after didEnterBackground, or close without
             // foregrounding the app. Re-evaluate the pending display exit.
@@ -1408,11 +1409,23 @@ public final class VNCSession {
     @ObservationIgnored
     private var displayVisible = false
     @ObservationIgnored
+    private var visibilityReported = false
+    @ObservationIgnored
+    private var auxiliaryVideoActive = false
+    @ObservationIgnored
+    private var requestedDisplayDemand: FramebufferDemand = .visible
+    @ObservationIgnored
+    private var displayDemandRevision: UInt64 = 0
+    @ObservationIgnored
+    private var lastReturnRefresh: UInt64?
+    @ObservationIgnored
     private var displayFocused = false
     @ObservationIgnored
     private var lastDisplayInput: UInt64 = 0
     @ObservationIgnored
     private var lastStandardPresentation: UInt64 = 0
+    @ObservationIgnored
+    private var refiningMotion = false
     @ObservationIgnored
     private var lastLocalRepair: UInt64 = 0
     @ObservationIgnored
@@ -1859,15 +1872,59 @@ public final class VNCSession {
         cancelReconnectDelay()
     }
 
+    /// Last visibility reported by the host view, independent of key focus.
+    public var isDisplayVisible: Bool { displayVisible }
+
+    /// Monotonic uptime in nanoseconds. Zero before the current transport's
+    /// first standard picture, even if the prior session's image remains shown.
+    public var lastStandardPictureTime: UInt64 { lastStandardPresentation }
+
+    /// Optional, rate-limited by the caller after motion settles. A successful
+    /// send is not evidence of a sharper picture. This never arms a reconnect.
+    public func requestMotionRefinement() async -> Bool {
+        guard configuration.videoQualityMode == .standard,
+              diagnostics.serverVersion?.isApple == true, connectionState.isConnected,
+              displayVisible, !suspendsDisplayPresentation, !isHighPerformanceMode,
+              hasPresentedStandardPicture, lastStandardPresentation > 0,
+              !refiningMotion, displayRequest == nil, displayRecoveryMessage == nil,
+              let transport = transportSession, !Task.isCancelled else { return false }
+        refiningMotion = true
+        defer { refiningMotion = false }
+        do {
+            let sent = try await transport.requestMotionRefinement()
+            return sent && transportSession === transport && connectionState.isConnected
+        } catch {
+            logger.warning("Motion refinement request failed")
+            return false
+        }
+    }
+
+    /// The first report and subsequent visibility edges. Set this on the main
+    /// actor and read isDisplayVisible when attaching to an existing viewer.
+    @ObservationIgnored
+    public var onDisplayVisibilityChanged: (@MainActor (Bool) -> Void)?
+
+    /// A confirmed auxiliary video feed can leave the portable viewer warm.
+    /// This never suspends the fallback renderer or changes the input channel.
+    public func setAuxiliaryVideoActive(_ active: Bool) {
+        guard configuration.monitorsDisplayProgress, configuration.adaptiveFramebufferUpdates,
+              active != auxiliaryVideoActive else { return }
+        auxiliaryVideoActive = active
+        updateDisplayDemand(fallback: !active)
+    }
+
     /// Keep reference frames decoding for hidden tabs, but avoid submitting
     /// surfaces to an occluded window. Always reconcile on return, even if
     /// the server has no more changes to send.
     public func setDisplayVisibility(_ visible: Bool, focused: Bool) {
-        guard configuration.monitorsDisplayProgress else { return }
         let wasVisible = displayVisible
+        let notify = !visibilityReported || visible != wasVisible
+        visibilityReported = true
         let returning = visible && (!wasVisible || (focused && !displayFocused))
         displayVisible = visible
         displayFocused = visible && focused
+        if notify { onDisplayVisibilityChanged?(visible) }
+        guard configuration.monitorsDisplayProgress else { return }
         suspendsRemoteDisplaySizeUpdates = !visible
         if !visible {
             // A newly-created surface may not have been ordered on screen
@@ -1876,6 +1933,7 @@ public final class VNCSession {
                 suspendsDisplayPresentation = true
             }
             stopDisplayMonitor()
+            updateDisplayDemand()
         } else if returning {
             displayDidResume()
         }
@@ -1887,6 +1945,55 @@ public final class VNCSession {
         guard connectionState.isConnected else { return }
         startDisplayMonitor()
         displayRecovery.resumed(at: DispatchTime.now().uptimeNanoseconds)
+        updateDisplayDemand(checkStale: true)
+    }
+
+    private func updateDisplayDemand(checkStale: Bool = false, fallback: Bool = false) {
+        guard configuration.monitorsDisplayProgress, connectionState.isConnected,
+              hasPresentedStandardPicture, lastStandardPresentation > 0, !isHighPerformanceMode,
+              let transport = transportSession else { return }
+        let demand: FramebufferDemand
+        if isPictureInPictureActive {
+            demand = .visible
+        } else if visibilityReported && !displayVisible {
+            demand = .hidden
+        } else {
+            demand = auxiliaryVideoActive ? .auxiliary : .visible
+        }
+        let returning = demand == .visible && displayVisible && (checkStale || fallback)
+        guard demand != requestedDisplayDemand || returning else { return }
+        requestedDisplayDemand = demand
+        displayDemandRevision &+= 1
+        let revision = displayDemandRevision
+        Task { [weak self, weak transport] in
+            // A brief occlusion during window movement should not renegotiate
+            // the subscription. A new visibility edge invalidates this task.
+            if demand == .hidden {
+                do { try await Task.sleep(for: .milliseconds(350)) }
+                catch { return }
+            }
+            guard let transport else { return }
+            let picture = returning ? await transport.displayProgress().picture : 0
+            guard let self, self.displayDemandRevision == revision,
+                  self.transportSession === transport, self.connectionState.isConnected else { return }
+            let now = DispatchTime.now().uptimeNanoseconds
+            let cooledDown = self.lastReturnRefresh.map {
+                now >= $0 && now - $0 >= 2_000_000_000
+            } ?? true
+            let refresh = returning && cooledDown && self.displayRequest == nil &&
+                self.displayRecovery.requestOnReturn(at: now, picture: picture, fallback: fallback)
+            if refresh {
+                self.lastReturnRefresh = now
+                self.displayRefreshCount &+= 1
+            }
+            do {
+                try await transport.setDisplayDemand(demand, revision: revision, refresh: refresh)
+            } catch {
+                guard self.transportSession === transport, self.connectionState.isConnected else { return }
+                await transport.terminateFromSessionConsumer(
+                    .ioError(error.localizedDescription), origin: "display demand")
+            }
+        }
     }
 
     /// Repair just this session. No input, clipboard exchange or login.
@@ -3136,9 +3243,10 @@ public final class VNCSession {
         lastError = nil
         connectionState = .connected
         if configuration.monitorsDisplayProgress {
-            if !displayVisible { suspendsDisplayPresentation = false }
+            if !displayVisible { suspendsDisplayPresentation = visibilityReported && lastStandardPresentation > 0 }
             displayRecovery.becameVisible(at: DispatchTime.now().uptimeNanoseconds, firstPicture: true)
             startDisplayMonitor()
+            updateDisplayDemand()
         }
         // A fixed size changed after the transport staged its request.
         sendPendingClientDisplaySize()
@@ -4541,6 +4649,10 @@ public final class VNCSession {
             appleSessionPreference: configuration.sessionPreference == .separateSession
                 ? .separateSession : .shareConsole)
         negotiatedCursorRendering = cursorRendering
+        requestedDisplayDemand = .visible
+        lastStandardPresentation = 0
+        auxiliaryVideoActive = false
+        lastReturnRefresh = nil
         transportSession = transport
         let centersPaddedPicture = configuration.highPerformanceBandwidth == .constrained
         videoBandRenderer.setCentersPaddedPicture(centersPaddedPicture)
@@ -4933,11 +5045,17 @@ public final class VNCSession {
             displayed: standardFramebufferRenderer.latestPresentedSurface,
             previous: standardFramebufferRenderer.previousPresentedSurface)
         explicitCurrentImageOverride = (false, nil)
-        if !hasPresentedStandardPicture {
-            hasPresentedStandardPicture = true
-        }
+        let firstPresentation = lastStandardPresentation == 0
+        if !hasPresentedStandardPicture { hasPresentedStandardPicture = true }
         standardPresentedFrameRevision &+= 1
         lastStandardPresentation = DispatchTime.now().uptimeNanoseconds
+        if firstPresentation {
+            // Occlusion can precede bootstrap, especially on reconnect.
+            if configuration.monitorsDisplayProgress && visibilityReported && !displayVisible {
+                suspendsDisplayPresentation = true
+            }
+            updateDisplayDemand()
+        }
         if configuration.promptForLoginPasswordAtLoginWindow,
            canSendLoginPassword {
             if let retainedPixelBuffer = surface.makeRetainedPixelBufferForReading() {
