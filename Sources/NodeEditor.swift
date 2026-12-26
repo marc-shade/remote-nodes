@@ -32,8 +32,15 @@ struct NodeEditor: View {
                     Picker("Open portrait with", selection: Binding(get: { node.primaryAction }, set: { node.preferredAction = $0 })) {
                         ForEach(NodeAction.allCases) { Text($0.rawValue).tag($0) }
                     }
-                    TextField("Host or IP address", text: text(\.host))
-                        .disabled(node.followsFleetAddress == true)
+                    TailnetControls(node: $node) { peer in
+                        guard let port = UInt16(sshPort), port > 0 else { return false }
+                        return Tailnet.matchingTrust(HostKeys.stored(host: node.endpoint, port: port),
+                                                      HostKeys.stored(host: peer.address, port: port))
+                    }
+                    if node.tailnetPin == nil {
+                        TextField("Host or IP address", text: text(\.host))
+                            .disabled(node.followsFleetAddress == true)
+                    }
                     TextField("Screen sharing port", text: $port)
                     Picker("Authentication", selection: Binding(get: { node.viewerMode }, set: {
                         node.mode = $0
@@ -54,7 +61,7 @@ struct NodeEditor: View {
                         node.streamProfile = $0
                         if $0 != .balanced { node.macMotion = nil; node.linuxMotionVideo = nil }
                     })) {
-                        ForEach(StreamProfile.allCases.filter { $0 != .accelerated || node.viewerMode == .apple }) { Text($0.rawValue).tag($0) }
+                        ForEach(StreamProfile.allCases.filter { $0 != .accelerated || (node.viewerMode == .apple && node.tailnetPin == nil) }) { Text($0.rawValue).tag($0) }
                     }
                     if node.viewerMode == .apple {
                         Toggle("Adaptive motion", isOn: Binding(
@@ -107,7 +114,7 @@ struct NodeEditor: View {
             port = String(node.viewerPort)
             sshPort = String(node.sshPort ?? 22)
             node.label = node.displayName
-            node.host = node.endpoint
+            if node.tailnetPin == nil { node.host = node.endpoint }
         }
     }
     private func commit() {

@@ -7,6 +7,23 @@ import NIOTransportServices
 import RFBProtocol
 import Security
 
+/// Source selection applies to this TCP dial only. A required binding
+/// never retries on a different source or through a different proxy.
+public struct RFBDialRoute: Sendable {
+    public let primary: String?
+    public let fallback: String?
+    public let required: Bool
+    let failed: @Sendable () -> Void
+
+    public init(primary: String?, fallback: String? = nil, required: Bool = false,
+                failed: @escaping @Sendable () -> Void = {}) {
+        self.primary = primary
+        self.fallback = fallback
+        self.required = required
+        self.failed = failed
+    }
+}
+
 public enum NetworkPathInterfaceKind: Sendable, Equatable {
     case cellular
     case wifi
@@ -45,7 +62,7 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
 
     private let host: String
     private let port: UInt16
-    private let preferredLocalAddress: String?
+    private let dialRoute: RFBDialRoute
     private let log = VNCLogger(category: "TCPConnection")
     private var channel: Channel?
     private var pendingDial: PendingDial?
@@ -130,12 +147,13 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
         }
     }
 
-    public init(host: String, port: UInt16, preferredLocalAddress: String? = nil) {
+    public init(host: String, port: UInt16, preferredLocalAddress: String? = nil,
+                dialRoute: RFBDialRoute? = nil) {
         self.init(
             host: host, port: port,
             maxDialAttempts: 2,
             dialRetryBackoffNanos: 500_000_000,
-            connectTimeoutSeconds: 4, preferredLocalAddress: preferredLocalAddress)
+            connectTimeoutSeconds: 4, preferredLocalAddress: preferredLocalAddress, dialRoute: dialRoute)
     }
 
     init(
@@ -145,6 +163,7 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
         dialRetryBackoffNanos: UInt64,
         connectTimeoutSeconds: Int,
         preferredLocalAddress: String? = nil,
+        dialRoute: RFBDialRoute? = nil,
         keepalive: KeepaliveSettings = KeepaliveSettings(),
         socksProxyResolver: @escaping @Sendable (String, UInt16) -> SOCKS5ProxyEndpoint? = {
             SystemSOCKSProxy.endpoint(forHost: $0, port: $1)
@@ -152,7 +171,7 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
     ) {
         self.host = host
         self.port = port
-        self.preferredLocalAddress = preferredLocalAddress
+        self.dialRoute = dialRoute ?? RFBDialRoute(primary: preferredLocalAddress)
         self.maxDialAttempts = max(1, maxDialAttempts)
         self.dialRetryBackoffNanos = dialRetryBackoffNanos
         self.connectTimeoutSeconds = max(1, connectTimeoutSeconds)
@@ -176,10 +195,16 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
         // response to the first dial, which can fail before the route exists.
         // Retry briefly so the tunnel warmed by a failed attempt gets used,
         // instead of surfacing the failure and making the user reconnect.
+        if dialRoute.required {
+            guard let source = dialRoute.primary, IPv4Address(source) != nil, IPv4Address(host) != nil,
+                  socksProxyResolver(host, port) == nil else {
+                throw VNCProtocolError.ioError("The required network path is unavailable.")
+            }
+        }
         for attempt in 1...maxDialAttempts {
             let attemptStart = DispatchTime.now().uptimeNanoseconds
             do {
-                try await dialOnce(source: attempt == 1 ? preferredLocalAddress : nil)
+                try await dialOnce(source: attempt == 1 || dialRoute.required ? dialRoute.primary : dialRoute.fallback)
                 guard !Task.isCancelled, !isClosing else {
                     await close()
                     throw CancellationError()
@@ -188,6 +213,8 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
             } catch {
                 guard !isClosing, !Task.isCancelled, !(error is CancellationError)
                 else { throw CancellationError() }
+                if attempt == 1 && !attemptedProxy { dialRoute.failed() }
+                if dialRoute.required { throw error }
                 // Elapsed time discriminates failure modes: ~instant means
                 // refused/unroutable, ~connectTimeout means the dial sat in
                 // Network.framework's .waiting (cold DNS or path not ready).
@@ -218,6 +245,7 @@ public actor TCPConnection: RFBConnection, RFBReceiveProgress {
             return try await dial(through: nil, source: source)
         }
         attemptedProxy = true
+        guard !dialRoute.required else { throw VNCProtocolError.ioError("A proxy conflicts with the required path.") }
         do {
             try await dial(through: proxy)
         } catch SOCKS5Handshake.Failure.noAcceptableMethod {

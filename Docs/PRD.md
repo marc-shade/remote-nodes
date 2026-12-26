@@ -25,6 +25,9 @@
 7. **Create a portrait privately.** Offer initials and file import independently of AI. Require a user action for each generation. Preview artwork before applying it. Save the card to publish it. Do not silently submit computer details, credentials, clipboard contents or remote screens.
 8. **Choose how to stream.** Preserve existing Lossless settings. Offer motion control for the existing Mac screen and optional hardware video for an explicitly shared Linux desktop. A helper failure must leave the VNC controls and picture usable. Reduce work for hidden windows and refresh stale content on return.
 
+9. **Choose how to reach each computer.** Prefer a reliable local connection when multiple interfaces reach the same host. Leave the operating system’s VPN and indirect routes intact. Offer a switch for normal system routing. Never migrate a healthy live session or replay an action on another route.
+10. **Use Tailscale optionally.** Provide local peer selection with no administrator credentials. Let a user require the selected device or choose an SSH backup after verifying both host keys. An unavailable client must leave ordinary computers usable. Existing cards must keep their destinations until the user chooses a policy.
+
 ## Distribution
 
 The source release on [GitHub](https://github.com/marc-shade/remote-nodes) is the primary distribution. A clone and an extracted ZIP must build without a developer’s home directory, a private package or a signing certificate in Local mode. Installation must preserve existing apps and leave security settings alone.
@@ -32,6 +35,8 @@ The source release on [GitHub](https://github.com/marc-shade/remote-nodes) is th
 Contributors can review code, licenses, tests and build instructions before they install. If a binary is published separately, its release must identify the source revision, provide a checksum and pass the Direct signing and notarization checks in `RELEASE.md`.
 
 ## What counts as successful
+
+- Smart Routing, the desktop, terminal and launcher work without Tailscale. A required peer mismatch blocks the connection. An SSH backup never changes a direct screen login, and disabling Smart Routing leaves a required peer in force.
 
 - A new user can install Local from source, add a computer and open the intended session.
 - A user can decline an unrecognized SSH key without sending a password. A changed key blocks unattended reuse.

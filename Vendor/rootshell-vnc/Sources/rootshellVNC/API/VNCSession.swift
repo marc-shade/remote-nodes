@@ -4614,7 +4614,9 @@ public final class VNCSession {
         // Read the pointer choice once, here, and publish the same value the
         // transport negotiates from. The configuration is mutable while a
         // session is live, and only a new dial can act on a change.
-        let localAddress = customConnection == nil
+        let dialRoute = customConnection == nil
+            ? try await configuration.dialRouteProvider?(credentials.host) : nil
+        let localAddress = customConnection == nil && dialRoute == nil
             ? await configuration.localAddressProvider?(credentials.host) : nil
         guard !Task.isCancelled, generation == connectionGeneration, !intentionallyDisconnected else {
             await customConnection?.close()
@@ -4641,6 +4643,7 @@ public final class VNCSession {
             serverRendersCursor: cursorRendering == .server,
             connection: customConnection,
             preferredLocalAddress: localAddress,
+            dialRoute: dialRoute,
             backupTransportProvider: configuration.videoQualityMode == .adaptive
                 ? nil : configuration.backupTransportProvider,
             datagramProvider: configuration.datagramProvider,

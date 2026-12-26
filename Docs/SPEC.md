@@ -30,6 +30,11 @@
 | VNC-5 | Enable Adaptive motion, scroll and drag a changing Mac desktop, then pause | Request a settled refresh only on eligible Apple DCT sessions. Restore normal cadence. No virtual display, reconnect or change to an explicitly selected Lossless profile |
 | VID-1 | Enable [Linux motion video](../Linux/VIDEO.md) and start a matching publisher | Show changing hardware-decoded frames. Preserve the VNC cursor and input. On idle, show VNC. Resume with a new keyframe |
 | VID-2 | Deny the additional SSH channel, stop the helper or send a bad frame sequence | Keep the primary desktop usable. Show VNC status and allow explicit retry. Never open a second login or a PTY for video |
+| NET-1 | Start without Tailscale and open an ordinary desktop and SSH terminal | No Tailscale prompt or dependency. Existing cards keep their destinations. Turning Smart Routing off leaves new connections with macOS |
+| NET-2 | Use multiple interfaces and simulate a dial failure before authentication | Prefer an eligible wired interface. Cool down the failed source, expire the choice and invalidate it on a new path. Keep established connections untouched |
+| NET-3 | Select a Tailscale peer and save. Disable Smart Routing. Try a missing device, an expired key, a reused address or an unavailable tunnel | Keep the saved host separate. Refuse the required connection before authentication. Do not change VPN settings or try LAN |
+| NET-4 | Choose SSH Backup for a LAN IPv4 address and verify the same SSH key on both endpoints | Confirm both stored keys and the presented key on fallback. Deny a missing or changed key. Keep the account and port unchanged. Direct screen sharing remains on its saved endpoint |
+| NET-5 | Inspect an active Tailscale peer, then an idle peer | Show the path reported by the client. Never infer a direct connection from an address or an idle peer’s relay region |
 
 ## Input and resource limits
 
@@ -50,6 +55,15 @@
 | SRC-6 | Create a development preview and verify the mounted copy and its checksum | Copied executable passes both architecture checks after detach. Keep this image private |
 
 ## Run the checks
+
+Run the route, cache, policy and catalog checks without signing in or changing networks.
+
+~~~sh
+python3 -B Tests/Routing/run.py --arch arm64
+python3 -B Tests/Routing/run.py --arch x86_64
+~~~
+
+The second command requires Intel execution support. These checks use the production selector and local kernel queries. Real-device checks need a controlled network, two separately trusted SSH endpoints on the same computer and an authorized Tailscale peer. Verify the actual socket addresses at both ends. Keep test traffic on specifically authorized destinations. A path label alone cannot establish improved performance.
 
 Run `python3 -B Tests/Windows/run.py` on an unlocked Mac after 15 seconds of idle time. The private AppKit windows briefly take focus and use local controls only. The runner stops on input and reports exit 75 if interrupted. Use a second display for the transfer checks and `--arch x86_64` to exercise the Intel slice on a Mac with Rosetta. The test covers tab handling independently of real network login and WidgetKit delivery.
 

@@ -9,6 +9,8 @@ import RFBTransport
 public typealias VNCTransportProvider =
     @Sendable (_ host: String, _ port: UInt16) async throws -> any RFBConnection
 
+public typealias VNCDialRoute = RFBDialRoute
+
 /// Opens a connected datagram socket carrying UDP media to `host:remotePort`
 /// from `localPort`, for transports that bypass the OS network stack.
 /// The returned descriptor is owned and closed by the session.
@@ -393,6 +395,7 @@ public struct VNCConfiguration: Sendable {
     /// Resolve an optional local source address on each direct dial. The
     /// peer, server authentication, proxy and media negotiation stay intact.
     public var localAddressProvider: (@Sendable (String) async -> String?)?
+    public var dialRouteProvider: (@Sendable (String) async throws -> VNCDialRoute?)?
     /// A separately verified tunnel to the same desktop. Only a direct TCP
     /// dial failure, before RFB negotiation, can select this path.
     public var backupTransportProvider: VNCTransportProvider?

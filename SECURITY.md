@@ -13,6 +13,14 @@ Include the affected version or commit, macOS version, edition, connection type,
 - Clipboard sharing is optional. Enabling it lets text move between your Mac and the chosen desktop. Remote applications and clipboard managers can retain copies.
 - A photo import creates a normalized local copy. Image Playground is subject to system availability. When using the manual drawing workflow, review the instructions and choose where to send them. The other service’s policies apply to anything you share.
 
+## Network selection
+
+Tailscale is optional. The client verifies the installed Tailscale application before requesting local status. Selecting a peer stores its device ID and IPv4 address on the card. Remote Nodes does not collect administrator tokens, change access rules or start the VPN. Review your own [tailnet access policy](https://tailscale.com/docs/features/access-control/grants) and the permissions on the remote service separately.
+
+**Tailscale Only** requires a matching device, route and local tunnel source on each new connection. An ordinary saved IP in the Tailscale range does not enable that policy. A screen-sharing service still needs its own authentication. Apple high performance streaming uses an additional path, so a pinned computer uses standard streaming.
+
+**SSH Backup** requires prior matching trust at the original LAN address and the selected Tailscale address. The app rechecks the key received from the backup before sending authentication. It never learns a replacement key during failover. Removing a trusted fingerprint prevents that backup from authenticating.
+
 ## Software distribution
 
 Build from a revision you trust. Preserve macOS protections and investigate unexpected signing prompts. Only use a prebuilt disk image when the maintainer has published a signed, notarized release and matching checksum. Never share an application signed for local execution as a general download.

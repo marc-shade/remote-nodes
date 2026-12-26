@@ -30,6 +30,8 @@ public final class SSHConnection: @unchecked Sendable {
     deinit { close() }
 
     public var lastReceiveUptimeNanoseconds: UInt64 { lock.withLock { lastReceive } }
+    public var localIP: String? { lock.withLock { parent?.localAddress?.ipAddress } }
+    public var peerIP: String? { lock.withLock { parent?.remoteAddress?.ipAddress } }
 
     public func onDisconnect(_ callback: (@Sendable (SSHFailure) -> Void)?) {
         let ended = lock.withLock {
@@ -40,6 +42,8 @@ public final class SSHConnection: @unchecked Sendable {
     }
 
     public func connect(to address: SSHEndpoint, method: SSHMethod, purpose: SSHChannelPurpose,
+                        localAddress: String? = nil,
+                        dialFailed: (@Sendable () -> Void)? = nil,
                         verifyHost: @escaping VerifyHost) async throws {
         try lock.withLock {
             guard self.purpose == nil, failure == nil else { throw SSHFailure.closed }
@@ -61,8 +65,14 @@ public final class SSHConnection: @unchecked Sendable {
                     }
                 }
             let channel: Channel
-            do { channel = try await bootstrap.connect(host: address.host, port: Int(address.port)).get() }
+            do {
+                if let localAddress {
+                    _ = try bootstrap.bind(to: SocketAddress(ipAddress: localAddress, port: 0))
+                }
+                channel = try await bootstrap.connect(host: address.host, port: Int(address.port)).get()
+            }
             catch {
+                if !Task.isCancelled, isRunning { dialFailed?() }
                 let reason = lock.withLock { failure } ?? ((error as? ChannelError) == .connectTimeout(.seconds(12)) ? .timeout : .disconnected)
                 finish(reason)
                 throw reason

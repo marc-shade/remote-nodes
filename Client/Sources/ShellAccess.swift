@@ -80,6 +80,8 @@ struct HostTrustControls: View {
     private var prepared: (SSHEndpoint, SSHMethod, Login, SavedLoginState.Change)?
     private var requiredFingerprint: String?
     private var active: SSHConnection?
+    var connectedSource: String? { active?.localIP }
+    var connectedPeer: String? { active?.peerIP }
     private var deviceKey: Curve25519.Signing.PrivateKey?
 
     init(node: Node) { self.node = node }
@@ -167,9 +169,20 @@ struct HostTrustControls: View {
         current = request
         active = transport
         do {
-            try await transport.connect(to: target, method: method, purpose: purpose) { [weak self] key in
+            let backup = node.sshBackup
+            let route = try await DesktopRoute.plan(
+                host: target.host, overSSH: true, pin: node.tailnetPin, backup: backup,
+                primaryKey: HostKeys.stored(host: target.host, port: target.port),
+                backupKey: backup.flatMap { HostKeys.stored(host: $0.address, port: target.port) })
+            let alternate = backup.flatMap { route?.required == true && route?.address == $0.address ? $0.address : nil }
+            let dial = try SSHEndpoint(host: alternate ?? target.host, port: target.port, account: target.account)
+            try Task.checkCancellation()
+            guard current == request, active === transport else { throw SSHFailure.closed }
+            try await transport.connect(to: dial, method: method, purpose: purpose,
+                                        localAddress: route?.binding,
+                                        dialFailed: { route?.failedDial() }) { [weak self] key in
                 guard let self else { throw SSHFailure.closed }
-                try await self.validate(key, target: target, request: request)
+                try await self.validate(key, target: target, request: request, alternate: alternate)
             }
             try Task.checkCancellation()
             guard current == request, let pin = verifiedFingerprint,
@@ -194,11 +207,18 @@ struct HostTrustControls: View {
         }
     }
 
-    private func validate(_ key: SSHHostKey, target: SSHEndpoint, request: UUID) async throws {
+    private func validate(_ key: SSHHostKey, target: SSHEndpoint, request: UUID, alternate: String?) async throws {
         guard current == request else { throw SSHFailure.closed }
         if let previous = verifiedFingerprint ?? requiredFingerprint ?? restored?.hostFingerprint {
             guard previous == key.fingerprint,
                   HostKeys.stored(host: target.host, port: target.port) == previous else { throw SSHFailure.keyChanged }
+        }
+        if let alternate {
+            guard Tailnet.matchingTrust(HostKeys.stored(host: target.host, port: target.port),
+                                        HostKeys.stored(host: alternate, port: target.port),
+                                        presented: key.fingerprint) else { throw SSHFailure.keyChanged }
+            verifiedFingerprint = key.fingerprint
+            return
         }
         try await HostKeys.verify(key.fingerprint, host: target.host, port: target.port) {
             guard let parent = self.window, self.current == request,

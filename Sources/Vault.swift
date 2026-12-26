@@ -56,7 +56,7 @@ enum Vault {
 
     private static func query(_ node: Node, service: Service) throws -> [CFString:Any] {
         guard let loginGroup else { throw LauncherError(loginNotice) }
-        let base = [node.id.uuidString, node.endpoint.lowercased()]
+        let base = [node.id.uuidString, node.endpoint.lowercased()] + (node.tailnetPin.map { ["Tailscale", $0.id] } ?? [])
         let shell = [String(node.sshPort ?? 22)]
         let account: [String]
         switch service {

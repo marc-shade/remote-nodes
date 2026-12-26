@@ -55,6 +55,37 @@ private final class Loopback {
 }
 
 final class LoopbackTests: XCTestCase, @unchecked Sendable {
+    func testRoutedShellKeepsSourceAndDoesNotRetryFailedBinding() async throws {
+        let service = try Loopback()
+        defer { service.shutdown() }
+        let details = try service.next(TestService.self)
+        let host = try details.address
+        let check: SSHConnection.VerifyHost = { presented in
+            guard presented.fingerprint == details.fingerprint else { throw SSHFailure.keyChanged }
+        }
+        let blocked = SSHConnection()
+        defer { blocked.close() }
+        do {
+            try await blocked.connect(to: host, method: .password(service.session),
+                                      purpose: .shell(columns: 80, rows: 24),
+                                      localAddress: "192.0.2.1", verifyHost: check)
+            XCTFail("A missing required source cannot fall back to a different interface.")
+        } catch {
+            XCTAssertTrue(error is SSHFailure)
+        }
+        XCTAssertEqual(try service.counts()["password"], 0)
+        let shell = SSHConnection()
+        defer { shell.close() }
+        try await shell.connect(to: host, method: .password(service.session),
+                                purpose: .shell(columns: 80, rows: 24),
+                                localAddress: "127.0.0.1", verifyHost: check)
+        XCTAssertEqual(shell.peerIP, host.host)
+        XCTAssertEqual(shell.localIP, "127.0.0.1")
+        let size = try await shell.read(exactly: 6)
+        XCTAssertEqual(size, Data("80x24\n".utf8))
+        XCTAssertEqual(try service.counts()["password"], 1)
+    }
+
     func testPrivateServices() async throws {
         let service = try Loopback()
         defer { service.shutdown() }

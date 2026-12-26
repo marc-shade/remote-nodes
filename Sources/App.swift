@@ -16,6 +16,7 @@ struct LauncherError: LocalizedError {
     @Published var categoryEditor: CategoryEditorRequest?
     @Published var revealCategory: String?
     var clearSearchField: (() -> Void)?
+    var hasOpenSession: ((UUID) -> Bool)?
     private let catalogFile: URL?
     #if !RN_LOCAL_INSTALL
     private let requestReload: (String) -> Void
@@ -90,12 +91,16 @@ struct LauncherError: LocalizedError {
             return
         }
         let old = next.nodes[i]
+        if (old.tailnetPin != node.tailnetPin || old.sshBackup != node.sshBackup),
+           hasOpenSession?(old.id) == true {
+            throw LauncherError("Close the sessions for this computer before changing its Tailscale settings.")
+        }
         next.nodes[i] = node
         try publish(next)
         do {
             guard Vault.canRemember else { return }
-            let changedSSH = old.endpoint != node.endpoint || (old.sshPort ?? 22) != (node.sshPort ?? 22)
-            if old.endpoint != node.endpoint || old.viewerPort != node.viewerPort || old.viewerMode != node.viewerMode ||
+            let changedSSH = old.tailnetPin != node.tailnetPin || old.endpoint != node.endpoint || (old.sshPort ?? 22) != (node.sshPort ?? 22)
+            if old.tailnetPin != node.tailnetPin || old.endpoint != node.endpoint || old.viewerPort != node.viewerPort || old.viewerMode != node.viewerMode ||
                     (old.viewerMode == .ssh && changedSSH) { try Vault.forget(old) }
             if changedSSH { try Vault.forget(old, service: .secureShell) }
         } catch {
@@ -148,6 +153,8 @@ struct LauncherError: LocalizedError {
     private struct OpenSession {
         let window: SessionWindow
         let destination: SessionDestination
+        let tailnetPin: TailnetPin?
+        let sshBackup: TailnetPin?
         let terminal: TerminalSession?
         let close: () -> Void
     }
@@ -238,6 +245,9 @@ struct LauncherError: LocalizedError {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        store.hasOpenSession = { [weak self] id in
+            self?.sessions.keys.contains(where: { $0.nodeID == id }) == true
+        }
         // A previously installed widget may still have the old catalog order
         // cached. Read the current order on launch without rewriting the list.
         #if !RN_LOCAL_INSTALL
@@ -306,6 +316,11 @@ struct LauncherError: LocalizedError {
         let key = SessionKey(nodeID: node.id, kind: kind)
         if let current = sessions[key] {
             let destination = kind.destination(for: node)
+            guard current.tailnetPin == node.tailnetPin, current.sshBackup == node.sshBackup else {
+                store.error = "The Tailscale setting changed. Close the existing session before connecting with the new routing policy."
+                showList()
+                return nil
+            }
             guard current.destination == destination else {
                 store.error = "The open session uses \(current.destination). The saved destination is \(destination). To switch, select “\(current.window.title)” in the Window menu, close it, then open this session again."
                 showList()
@@ -325,7 +340,7 @@ struct LauncherError: LocalizedError {
         window.contentView = host
         window.contentMinSize = NSSize(width: key.kind == .terminal ? 520 : 500, height: 340)
         sessions[key] = OpenSession(window: window, destination: key.kind.destination(for: node),
-                                    terminal: terminal, close: close)
+                                    tailnetPin: node.tailnetPin, sshBackup: node.sshBackup, terminal: terminal, close: close)
         nodeViews.insert(window, nodeID: key.nodeID, kind: key.placementName)
     }
 

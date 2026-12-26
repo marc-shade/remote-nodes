@@ -69,6 +69,13 @@ struct PortraitPNG: Codable, Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.cacheID == rhs.cacheID && lhs.bytes == rhs.bytes }
 }
 
+/// Opt-in binding to one Tailscale node. A name or an address by itself
+/// is insufficient. The rest of the peer inventory stays out of the catalog.
+struct TailnetPin: Codable, Hashable, Sendable {
+    let id: String
+    let address: String
+}
+
 struct Node: Codable, Identifiable, Equatable {
     let id: UUID
     var name: String
@@ -81,6 +88,12 @@ struct Node: Codable, Identifiable, Equatable {
     var port: UInt16?
     var fleetID: String?
     var sshHost: String?
+    var tailnetPin: TailnetPin?
+    var tailnetBackup: TailnetPin?
+    var sshBackup: TailnetPin? {
+        guard tailnetPin == nil else { return nil }
+        return tailnetBackup
+    }
     var mode: ViewerMode?
     var system: NodeSystem?
     var preferredAction: NodeAction?
@@ -119,7 +132,7 @@ struct Node: Codable, Identifiable, Equatable {
     var screenBackup: ScreenBackup?
     var useScreenBackup: Bool?
     var activeScreenBackup: ScreenBackup? {
-        guard useScreenBackup == true, let backup = screenBackup,
+        guard tailnetPin == nil, useScreenBackup == true, let backup = screenBackup,
               nodeSystem == .mac, viewerMode == .apple, viewerPort == 5900,
               fleetID == backup.alias, sshHost == backup.alias, endpoint == backup.primary,
               !backup.alias.isEmpty, backup.primary != backup.address else { return nil }
@@ -128,10 +141,13 @@ struct Node: Codable, Identifiable, Equatable {
     var usesAdaptiveUpdates: Bool { viewerMode != .apple && (adaptiveUpdates ?? true) }
     var effectiveProfile: StreamProfile {
         guard let streamProfile else { return viewerMode == .apple ? .lossless : .balanced }
+        if tailnetPin != nil && streamProfile == .accelerated { return .balanced }
         return streamProfile == .accelerated && viewerMode != .apple ? .balanced : streamProfile
     }
-    var endpoint: String { host ?? name }
-    var sshEndpoint: String { sshHost ?? endpoint }
+    var endpoint: String { tailnetPin?.address ?? host ?? name }
+    var sshEndpoint: String {
+        return tailnetPin?.address ?? sshHost ?? endpoint
+    }
     var viewerPort: UInt16 { port ?? 5900 }
     var viewerMode: ViewerMode { mode ?? (model.isEmpty ? .ssh : .apple) }
     var nodeSystem: NodeSystem { system ?? (model.isEmpty ? .linux : .mac) }

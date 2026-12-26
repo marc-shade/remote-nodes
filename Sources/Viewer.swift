@@ -91,6 +91,11 @@ import NodeSSH
         config.reconnectionPolicy = VNCReconnectionPolicy(
             maximumAttempts: 64, initialDelay: 0.75, maximumDelay: 20)
         config.reconnectionPolicy.retryWindow = 900
+        config.dialRouteProvider = { [pin = node.tailnetPin] host in
+            guard let plan = try await DesktopRoute.plan(host: host, overSSH: false, pin: pin) else { return nil }
+            return VNCDialRoute(primary: plan.binding, fallback: plan.secondBinding,
+                                required: plan.required, failed: { plan.failedDial() })
+        }
         switch node.viewerMode {
         case .apple:
             config.securityPolicy = .macAuthentication
@@ -767,8 +772,14 @@ struct StreamInfo: View {
                     }
                     if viewer.node.viewerMode == .ssh {
                         Text("SSH to \(viewer.node.shellAddress) • Desktop port \(String(viewer.node.viewerPort))")
+                        if let peer = viewer.shell?.connectedPeer {
+                            TailnetPathLabel(address: peer, source: viewer.shell?.connectedSource)
+                            NetworkChoiceDetail(peer: peer, source: viewer.shell?.connectedSource)
+                        }
                     } else if let peer = viewer.session.connectedPeerAddress {
                         Text("Connected to \(peer)")
+                        TailnetPathLabel(address: peer, source: viewer.session.connectedLocalAddress)
+                        NetworkChoiceDetail(peer: peer, source: viewer.session.connectedLocalAddress)
                     }
                     if let reason = viewer.session.highPerformanceFallbackReason {
                         Text("Using standard streaming. " + reason)

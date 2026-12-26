@@ -24,6 +24,8 @@ extension App: NSMenuDelegate, NSMenuItemValidation, NSToolbarDelegate, NSSearch
         }
         let app = submenu("Remote Nodes")
         command(app, "About Remote Nodes", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        command(app, "Smart Routing", #selector(toggleRouting), target: self, symbol: "network")
+        app.items.last?.toolTip = "Select a network path when connecting. Turn off to use the system route for new connections."
         command(app, "Privacy Policy…", #selector(openPrivacy), target: self)
         app.addItem(.separator())
         let services = NSMenu(title: "Services")
@@ -96,7 +98,15 @@ extension App: NSMenuDelegate, NSMenuItemValidation, NSToolbarDelegate, NSSearch
         statusItem = status
     }
 
+    @objc private func toggleRouting() {
+        DesktopRoute.enabled.toggle()
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleRouting) {
+            menuItem.state = DesktopRoute.enabled ? .on : .off
+            return true
+        }
         if menuItem.action == #selector(toggleCategories) {
             menuItem.state = store.catalog.arrangement?.grouped == false ? .off : .on
         }

@@ -1,6 +1,12 @@
 # Remote Nodes changelog
 
-**2.6.2 (37) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+**2.7.0 (38) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+
+## 2.7.0 (38)
+
+- Choose a source interface for new local desktop and SSH connections. Prefer a directly connected cable and temporarily avoid a source after a failed initial dial. Turn off Smart Routing to use the system route.
+- Choose an optional Tailscale peer for a computer. Require that peer on every connection or set it as a backup for an existing SSH destination with matching trusted host keys.
+- See the connected interface and Tailscale path in connection details where available. Existing computers retain their destinations. No Tailscale installation is required.
 
 ## 2.6.2 (37)
 

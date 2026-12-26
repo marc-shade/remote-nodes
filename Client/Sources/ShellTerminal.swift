@@ -210,6 +210,9 @@ struct TerminalPane: View {
             HStack {
                 Label(session.node.shellAddress, systemImage: "terminal")
                     .font(.callout).lineLimit(1).truncationMode(.middle)
+                if let peer = session.access.connectedPeer {
+                    TailnetPathLabel(address: peer, source: session.access.connectedSource)
+                }
                 Color.clear.frame(minWidth: 20, maxWidth: .infinity, minHeight: 30).overlay { SessionDragArea() }
                 if session.showingFullDisplay {
                     Button("Exit Full Screen", systemImage: "arrow.down.right.and.arrow.up.left") {

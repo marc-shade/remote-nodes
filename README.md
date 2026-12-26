@@ -28,6 +28,7 @@ Prefer a ZIP? [Download the source](https://github.com/marc-shade/remote-nodes/a
 | Requirements beyond Xcode | None | Apple Development signing identity |
 | Remote desktops and SSH terminals | Yes | Yes |
 | Computer pictures and categories | Yes | Yes |
+| Smart Routing and optional Tailscale | Yes | Yes |
 | Desktop widget | No | Yes |
 | Sign-in | Once per session | Once per session by default. Saving requires matching provisioning |
 
@@ -40,6 +41,22 @@ Both editions start empty. They use separate app containers and do not import ea
 3. Choose a photo, use initials or create a picture with Image Playground on a supported Mac. You can also copy drawing instructions and paste the result yourself. Save the card.
 4. Open the card. When SSH presents a new host fingerprint, compare it with one obtained independently from the administrator. Stop if it differs.
 5. Drag cards to reorder them. Choose **File → New Category** to group them or turn off **View → Show Categories** for a single grid. In Direct, **View → Widget Layout** controls the order on your desktop.
+
+## Choose a network path
+
+**Remote Nodes → Smart Routing** selects a path when a session starts or reconnects. For a single private IPv4 destination on an attached network, it prefers Thunderbolt Bridge, then Ethernet, then Wi-Fi. A failed initial connection temporarily moves that source to the back. The sandboxed editions use local interface information without sending ping probes. Turn the menu choice off for normal macOS routing. Existing connections keep their path.
+
+Tailscale is optional. With the signed Tailscale app installed in Applications and connected, choose **Add Computer** or **Edit Computer → Choose Peer**. Match the device name and address before saving.
+
+| Choice | When to use it | What happens |
+| --- | --- | --- |
+| Saved host | A LAN address, hostname or existing VPN route is enough | Use the saved destination. No Tailscale account is required |
+| Tailscale Only | Require the selected Tailscale device for desktops and terminals | Check the device ID, address and tunnel before connecting. Stop if the peer changes or the tunnel is unavailable, even with Smart Routing off |
+| SSH Backup | Keep a private LAN IPv4 address first and use the same computer over Tailscale if the LAN is unavailable | With Smart Routing on, use a verified alternate for new SSH connections, including VNC over SSH. Direct Mac and TLS screen sharing stay at the saved host |
+
+For **SSH Backup**, first verify the SSH fingerprint independently on each address using the same port. You can use separate cards. A missing or mismatched fingerprint disables the backup. Close the computer’s open sessions before changing its policy. Changing the primary destination clears its previous saved login. Connecting by IP with trusted TLS requires a certificate valid for that IP.
+
+**Stream statistics** shows an established route when available. Tailscale reports [direct and relayed connections](https://tailscale.com/docs/reference/connection-types). If a relay is slow, try **Lower bandwidth** and reconnect. Tailscale manages relay selection. A single stream uses one path at a time.
 
 ## Switch between sessions
 

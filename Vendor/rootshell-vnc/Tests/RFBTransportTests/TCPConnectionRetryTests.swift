@@ -8,6 +8,57 @@ import Network
 /// fails because the tunnel comes up in response to that dial. `connect()`
 /// must retry briefly instead of surfacing the first failure to the user.
 final class TCPConnectionRetryTests: XCTestCase {
+    func testUnavailablePreferredSourceUsesTheSecondSource() async throws {
+        let port = try XCTUnwrap(reserveClosedPort())
+        let listener = try XCTUnwrap(LoopbackListener(port: port))
+        defer { listener.close() }
+        let failed = expectation(description: "first binding failed")
+        failed.assertForOverFulfill = true
+        let route = RFBDialRoute(primary: "192.0.2.1", fallback: "127.0.0.1", failed: { failed.fulfill() })
+        let connection = TCPConnection(host: "127.0.0.1", port: port, maxDialAttempts: 2,
+            dialRetryBackoffNanos: 1, connectTimeoutSeconds: 1, dialRoute: route,
+            socksProxyResolver: { _, _ in nil })
+        try await connection.connect()
+        await fulfillment(of: [failed], timeout: 2)
+        let source = await connection.localEndpointHost()
+        let destination = await connection.remoteEndpointHost()
+        await connection.close()
+        XCTAssertEqual(source, "127.0.0.1")
+        XCTAssertEqual(destination, "127.0.0.1")
+    }
+
+    func testRequiredSourceNeverFallsBack() async throws {
+        let port = try XCTUnwrap(reserveClosedPort())
+        let listener = try XCTUnwrap(LoopbackListener(port: port))
+        defer { listener.close() }
+        let route = RFBDialRoute(primary: "192.0.2.1", fallback: "127.0.0.1", required: true)
+        let connection = TCPConnection(host: "127.0.0.1", port: port, maxDialAttempts: 2,
+            dialRetryBackoffNanos: 1, connectTimeoutSeconds: 1, dialRoute: route,
+            socksProxyResolver: { _, _ in nil })
+        do {
+            try await connection.connect()
+            XCTFail("An unavailable required source must stop the dial.")
+        } catch {
+            let connected = await connection.isConnected
+            XCTAssertFalse(connected)
+        }
+        await connection.close()
+    }
+
+    func testRequiredRouteRejectsAbsentSource() async throws {
+        let port = try XCTUnwrap(reserveClosedPort())
+        let listener = try XCTUnwrap(LoopbackListener(port: port))
+        defer { listener.close() }
+        let connection = TCPConnection(host: "127.0.0.1", port: port, dialRoute: .init(primary: nil, required: true))
+        do {
+            try await connection.connect()
+            XCTFail("Expected binding refusal")
+        } catch VNCProtocolError.ioError(let reason) {
+            XCTAssertTrue(reason.contains("required network path"))
+        }
+        await connection.close()
+    }
+
 
     /// Bind an ephemeral port and release it, so the first dial is actively
     /// refused (nothing bound) instead of silently swallowed by a

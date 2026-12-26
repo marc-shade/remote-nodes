@@ -50,6 +50,9 @@ struct AppGuide: View {
 
     @ViewBuilder private var help: some View {
         section("Add your first computer", "Choose File › Add Computer. Enter a name and the address of a computer you’re authorized to use. Choose Desktop or Terminal as the action for its portrait. Save the card, then open it to sign in.")
+        section("Choose a network path", "Remote Nodes › Smart Routing prefers a direct cable on a local network and remembers initial connection failures briefly. Turn it off to follow macOS for new connections. Stream statistics shows the connected address. Existing sessions stay on their original connections.")
+        section("Use Tailscale", "Tailscale is optional. With the Tailscale app in Applications, choose Add Computer or Edit Computer, then Choose Peer. Select Tailscale Only to require that device and its tunnel. SSH Backup keeps a private LAN address first. Verify the SSH fingerprint at both addresses separately before selecting a backup. Direct screen sharing always uses the selected address.")
+        section("Check a Tailscale connection", "Look in Stream statistics for Direct, Peer relay or DERP relay. Relays can add delay. For limited bandwidth, try Lower bandwidth and reconnect. If a trusted device changes, confirm the new address independently before choosing it again. Turning off Smart Routing keeps Tailscale Only in effect.")
         section("Choose a desktop connection", "For a Mac, enable Screen Sharing on the host and select Mac account. For a server with a trusted certificate, choose VNC with trusted TLS. For VNC over SSH, the SSH server must allow forwarding to its own screen sharing port. The SSH and screen sharing logins can differ.")
         section("Tune a desktop", "Edit a computer and reconnect after saving. On a Mac, Adaptive motion uses Balanced compression and requests a fresh picture after scrolling or dragging. Choose Lossless for exact pixels. Hidden viewers reduce updates on supported connections and refresh on return.")
         section("Use Linux video", "On an authorized Linux desktop, start the optional helper described in Linux/VIDEO.md. Match the screen, VNC port and dimensions. Enable Linux motion video on a VNC over SSH card. Stream statistics shows whether the decoder is active. Retry there if the viewer fell back to VNC.")
@@ -67,6 +70,7 @@ struct AppGuide: View {
 
     @ViewBuilder private var privacy: some View {
         section("Connections you choose", "Remote Nodes connects to computers you add. Your login, terminal input, screen interactions and any shared text go to the computer you select. Its administrator may log activity. Remote Nodes has no developer-operated relay, advertising or analytics service.")
+        section("Optional Tailscale integration", "The signed Tailscale app provides local status for peer selection, route checks and connection details. Only the chosen device ID and address are added to the card. Remote Nodes does not request Tailscale administrator access, change your VPN settings or keep a copy of the peer list.")
         #if RN_LOCAL_INSTALL
         section("Your computers", "Your list, portraits and categories stay in this app’s private storage on this Mac. Remove a computer to clear its card and picture.")
         #else

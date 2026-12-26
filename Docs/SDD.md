@@ -22,6 +22,18 @@ The installer invokes Xcode with pinned packages. It verifies the product, copie
 
 `DisplayOrder.swift` reconciles membership and saved order with current IDs. `ComputerOrder.swift` applies moves at the drop destination. Search filters a projection. It does not change stored order. The menu and widget can use the unfiltered order. The widget keeps its own custom order even while following the app. Both widgets resolve IDs against the catalog. The launcher refuses URL-supplied credentials, ports, queries and fragments. Incoming links select an existing card, list or page.
 
+## Network path selection
+
+Smart Routing runs on a background worker at connection time. A 500 ms budget covers ordinary lookups. The kernel source is read without sending a datagram. Only a single, unambiguous private IPv4 address on an active physical subnet is eligible. Loopback, Internet, VPN, link-local and ambiguous destinations stay with macOS. A path change invalidates cached local link information. The first path notification initializes the monitor.
+
+Local and Direct rank directly connected Thunderbolt Bridge, Ethernet and Wi-Fi without running external probes. Concurrent lookups for one address share a survey. Reuse valid results for 12 seconds. Move a source behind other choices for 20 seconds after a failed initial TCP dial. Pass the selected source into Network.framework or SwiftNIO. Keep the old session on its original connection. A new route never replays a password, keystroke or command.
+
+**Tailscale Only** has priority over the Smart Routing switch. A card stores the selected peer ID and IPv4 address separately from the saved host. Check the signed app in Applications and read local [Tailscale status](https://tailscale.com/docs/reference/tailscale-cli?tab=macos). Reads can share an in-flight request. No subsequent dial can rely on cached status. Reject malformed data, missing or ambiguous peers, expired keys and offline devices. Require a matching Tailscale network extension, source address and kernel route. A required source has no fallback. The viewer uses standard streaming to avoid a separate Apple media path. SSH and screen credentials retain their own validation.
+
+**SSH Backup** applies only to new SSH transports. The original address must be a saved private IPv4 address. When the LAN is absent or all its eligible sources recently failed, recheck the selected Tailscale device and require the same SSH fingerprint at both addresses and the same port. Verify the presented fingerprint again before authentication. Keep the original account. The widget and launch URLs select the saved card, so they cannot inject a peer or weaken its policy.
+
+The Tailscale client controls path negotiation and access policy. A reported direct path, peer relay or DERP relay describes the active peer connection. Idle peers have no asserted live path. Remote Nodes never changes system routes, VPN configuration or access rules.
+
 ## Session and transport
 
 `Sources/NodeViewTabs.swift` groups session windows by the display of each native tab group's selected window. The launcher stays separate. A widget, card or menu request selects the existing window for the node ID and session kind. Selection waits for full-screen and minimize transitions to settle. Each tab keeps its own content view, first responder and close action. `WindowPlacement.swift` saves the group's windowed geometry separately for each node and kind. The display canvas treats inactive tabs as hidden even when AppKit lists their windows as visible.

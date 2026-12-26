@@ -1044,6 +1044,7 @@ public actor TransportSession {
         serverRendersCursor: Bool = false,
         connection: (any RFBConnection)? = nil,
         preferredLocalAddress: String? = nil,
+        dialRoute: RFBDialRoute? = nil,
         backupTransportProvider: (@Sendable (String, UInt16) async throws -> any RFBConnection)? = nil,
         datagramProvider: AppleMediaDatagramProvider? = nil,
         securityPolicy: VNCSecurityPolicy = .automatic,
@@ -1076,7 +1077,7 @@ public actor TransportSession {
             && environment["ROOTSHELL_VNC_DISABLE_RATE_CONTROL"] != "1"
         self.adaptiveFramebufferUpdates = adaptiveFramebufferUpdates
         self.usesCustomTransport = connection != nil
-        self.backupTransportProvider = connection == nil ? backupTransportProvider : nil
+        self.backupTransportProvider = connection == nil && dialRoute?.required != true ? backupTransportProvider : nil
         self.datagramProvider = datagramProvider
         if let connection {
             self.tcp = connection
@@ -1085,9 +1086,10 @@ public actor TransportSession {
             // Don't spend both dial timeouts on a disconnected cable.
             self.tcp = TCPConnection(host: host, port: port, maxDialAttempts: 1,
                                      dialRetryBackoffNanos: 0, connectTimeoutSeconds: 2,
-                                     preferredLocalAddress: preferredLocalAddress)
+                                     preferredLocalAddress: preferredLocalAddress, dialRoute: dialRoute)
         } else {
-            self.tcp = TCPConnection(host: host, port: port, preferredLocalAddress: preferredLocalAddress)
+            self.tcp = TCPConnection(host: host, port: port, preferredLocalAddress: preferredLocalAddress,
+                                     dialRoute: dialRoute)
         }
         // Suppress the cursor shape encodings once, here, before anything is
         // derived from the list. `preferredEncodings` is caller-supplied and

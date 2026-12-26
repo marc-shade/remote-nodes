@@ -73,6 +73,8 @@
 				<string>4E898689DDCBD300007D2E03</string>
 				<string>0A9A9E544D8D3CA5AE4939C9</string>
 				<string>FF517B89F7A1CC94088928E9</string>
+				<string>6F480C82D27DF0EED0924B56</string>
+				<string>8835DD8A399C079BAFA8FD8A</string>
 				<string>13F601EAEAD051F071493E94</string>
 				<string>29166A5EE2DBEA3B83B36ACB</string>
 				<string>D15CDD6B6719E6307F5FFFEA</string>
@@ -231,6 +233,8 @@
 				<string>76C28972287540ECC3951568</string>
 				<string>C0AFCD50832C8F8901CB842D</string>
 				<string>50A6C529FAC442E8BE5DB9D6</string>
+				<string>1C785638FA9A51B04C3446CA</string>
+				<string>7C293DAE8DCBCC2853D57769</string>
 				<string>8A57BE9E5D51A0B74B3EABE4</string>
 				<string>12CF34AA32E3281BEB06EF58</string>
 				<string>CA4EDFDFB44B2A4B6239DABC</string>
@@ -841,6 +845,42 @@
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
 			<string>FF517B89F7A1CC94088928E9</string>
+		</dict>
+		<key>6F480C82D27DF0EED0924B56</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/SmartRouting.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>1C785638FA9A51B04C3446CA</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>6F480C82D27DF0EED0924B56</string>
+		</dict>
+		<key>8835DD8A399C079BAFA8FD8A</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/Tailnet.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>7C293DAE8DCBCC2853D57769</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>8835DD8A399C079BAFA8FD8A</string>
 		</dict>
 		<key>13F601EAEAD051F071493E94</key>
 		<dict>
