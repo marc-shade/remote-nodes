@@ -41,6 +41,12 @@ Both editions start empty. They use separate app containers and do not import ea
 4. Open the card. When SSH presents a new host fingerprint, compare it with one obtained independently from the administrator. Stop if it differs.
 5. Drag cards to reorder them. Choose **File → New Category** to group them or turn off **View → Show Categories** for a single grid. In Direct, **View → Widget Layout** controls the order on your desktop.
 
+## Switch between sessions
+
+Each display gets one **Node View**. Desktops and terminals open as tabs. Click a tab, press **Control-Tab** or **Control-Shift-Tab**, or open the same computer again to select its existing session. In Direct, the widget selects that tab too. **Command-W** closes the active tab.
+
+Use **Window → Move Tab to Display** to send the active session to another monitor. You can also drag the session grip to that display. The other tabs stay put. **Command-L** brings up All Computers in a separate window.
+
 ## Tune scrolling and video
 
 Edit the card, save and reconnect. Existing quality settings stay in place until you change them.

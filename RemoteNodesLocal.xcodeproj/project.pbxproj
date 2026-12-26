@@ -56,6 +56,7 @@
 				<string>7B39A01DA480D5A0380A909A</string>
 				<string>3DDB0E8276BAAAE0212B2C6D</string>
 				<string>768B5821722DCEF7FED9FFD7</string>
+				<string>54160B68DEFDB36DBA254ADF</string>
 				<string>C10D1412BF740D275DBA5AED</string>
 				<string>4E898689DDCBD300007D2E03</string>
 				<string>0A9A9E544D8D3CA5AE4939C9</string>
@@ -102,6 +103,7 @@
 				<string>A0579D75D0BD780AF94BD9FE</string>
 				<string>1C118C36EDEAC31788232E14</string>
 				<string>B4C876E5E8A0E93CB6DCFE03</string>
+				<string>1D68E766AD4392865C7458C5</string>
 				<string>473F14BEBDAB9FF081E729C4</string>
 				<string>76C28972287540ECC3951568</string>
 				<string>C0AFCD50832C8F8901CB842D</string>
@@ -605,6 +607,24 @@
 			<string>PBXBuildFile</string>
 			<key>fileRef</key>
 			<string>768B5821722DCEF7FED9FFD7</string>
+		</dict>
+		<key>54160B68DEFDB36DBA254ADF</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>path</key>
+			<string>Sources/NodeViewTabs.swift</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>1D68E766AD4392865C7458C5</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>54160B68DEFDB36DBA254ADF</string>
 		</dict>
 		<key>C10D1412BF740D275DBA5AED</key>
 		<dict>

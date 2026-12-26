@@ -111,7 +111,7 @@ struct LauncherError: LocalizedError {
         try publish(next)
     }
 }
-@main @MainActor final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@main @MainActor final class App: NSObject, NSApplicationDelegate {
     lazy var store = NodeStore()
     private var window: NSWindow?
     private enum SessionKind: String {
@@ -152,19 +152,26 @@ struct LauncherError: LocalizedError {
         let close: () -> Void
     }
     private var sessions: [SessionKey: OpenSession] = [:]
-    private struct SessionGrouping {
-        let host: SessionWindow
-        let windows: [SessionWindow]
-        let restoreFullScreen: Bool
-        let display: NSScreen?
-        var exiting: SessionWindow?
-    }
-    private var grouping: SessionGrouping?
-    private var fullScreenTransitions = Set<ObjectIdentifier>()
-    private var fallbackFrames = [ObjectIdentifier: NSRect]()
+    private lazy var nodeViews: NodeViewTabs = {
+        let tabs = NodeViewTabs()
+        tabs.shouldClose = { [weak self] window in
+            guard let self else { return false }
+            return self.confirmShellExit(self.sessions.values.filter { $0.window === window }, quitting: false)
+        }
+        tabs.didClose = { [weak self] window in
+            guard let self, let key = self.sessions.first(where: { $0.value.window === window })?.key else { return }
+            self.sessions.removeValue(forKey: key)?.close()
+        }
+        tabs.reportError = { [weak self] message in
+            self?.store.error = message
+            self?.showList()
+        }
+        return tabs
+    }()
     private var openedURL = false
     var statusItem: NSStatusItem?
     var computersMenu: NSMenu?
+    var displaysMenu: NSMenu?
     var searchItem: NSSearchToolbarItem?
 
     // Run the installation check before opening windows or handling launch URLs.
@@ -226,6 +233,7 @@ struct LauncherError: LocalizedError {
     func applicationWillFinishLaunching(_ notification: Notification) {
         // A launch URL can show the first viewer before didFinishLaunching.
         // AppKit adds the viewer to the Window menu when it orders the window in.
+        NSWindow.allowsAutomaticWindowTabbing = false
         installMenus()
     }
 
@@ -239,9 +247,9 @@ struct LauncherError: LocalizedError {
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         // A reopen event can accompany activating a viewer or one of its menus.
-        // Keep the selected desktop key so its pending copy or paste can finish.
+        // Leave the requested tab key, including a terminal or RDP session.
         if flag, let current = sender.keyWindow ?? sender.mainWindow,
-           sessions.contains(where: { $0.key.kind == .desktop && $0.value.window.visibleSessionWindow === current }) {
+           sessions.values.contains(where: { $0.window === current }) {
             return false
         }
         showList()
@@ -279,7 +287,6 @@ struct LauncherError: LocalizedError {
     }
     private func present(_ w: NSWindow) {
         if w.isMiniaturized { w.deminiaturize(nil) }
-        if let group = w.tabGroup, group.windows.count > 1 { group.selectedWindow = w }
         w.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
@@ -304,18 +311,10 @@ struct LauncherError: LocalizedError {
                 showList()
                 return nil
             }
-            present(current.window.visibleSessionWindow)
+            nodeViews.show(current.window)
             return nil
         }
-        let window = SessionWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 650),
-                                   styleMask: [.titled, .closable, .resizable, .miniaturizable],
-                                   backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.title = title
-        window.center()
-        window.tabbingIdentifier = "RemoteNodes.Session"
-        window.didDropWindow = { [weak self] window in self?.savePlacement(window) }
-        window.useWindowedDragBehavior()
+        let window = SessionWindow.make(title: title)
         return (key, window)
     }
 
@@ -325,13 +324,9 @@ struct LauncherError: LocalizedError {
         host.sizingOptions = []
         window.contentView = host
         window.contentMinSize = NSSize(width: key.kind == .terminal ? 520 : 500, height: 340)
-        if WindowPlacement.restore(window, for: key.nodeID, kind: key.placementName) {
-            fallbackFrames[ObjectIdentifier(window)] = window.frame
-        }
-        window.delegate = self
         sessions[key] = OpenSession(window: window, destination: key.kind.destination(for: node),
                                     terminal: terminal, close: close)
-        present(window)
+        nodeViews.insert(window, nodeID: key.nodeID, kind: key.placementName)
     }
 
     func connect(_ node: Node) {
@@ -357,45 +352,6 @@ struct LauncherError: LocalizedError {
     }
 
 
-    private func savePlacement(_ window: NSWindow) {
-        let key = ObjectIdentifier(window)
-        guard grouping == nil, (window.tabbedWindows?.count ?? 0) < 2,
-              (window as? SessionWindow)?.movingBetweenDisplays != true, !fullScreenTransitions.contains(key), fallbackFrames[key] != window.frame,
-              let session = sessions.first(where: { $0.value.window === window })?.key else { return }
-        fallbackFrames.removeValue(forKey: key)
-        WindowPlacement.save(window, for: session.nodeID, kind: session.placementName)
-    }
-    func windowDidMove(_ notification: Notification) {
-        if let w = notification.object as? NSWindow { savePlacement(w) }
-    }
-    func windowDidEndLiveResize(_ notification: Notification) {
-        if let w = notification.object as? NSWindow { savePlacement(w) }
-    }
-    func windowWillEnterFullScreen(_ notification: Notification) {
-        if let w = notification.object as? NSWindow { savePlacement(w); fullScreenTransitions.insert(ObjectIdentifier(w)) }
-    }
-    func windowDidExitFullScreen(_ notification: Notification) {
-        if let w = notification.object as? SessionWindow { fullScreenTransitions.remove(ObjectIdentifier(w)); w.didLeaveFullScreen() }
-        if let window = notification.object as? SessionWindow, grouping?.exiting === window {
-            grouping?.exiting = nil
-            DispatchQueue.main.async { self.finishGroupingSessions() }
-        }
-    }
-    func windowDidFailToExitFullScreen(_ window: NSWindow) {
-        (window as? SessionWindow)?.failedToLeaveFullScreen()
-        if grouping?.exiting === window {
-            grouping = nil
-            store.error = "macOS could not leave full screen for \(window.title). Exit full screen and group the sessions again."
-            showList()
-        }
-    }
-    func windowDidEnterFullScreen(_ notification: Notification) {
-        (notification.object as? SessionWindow)?.collectionBehavior = [.fullScreenPrimary]
-    }
-    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
-        fullScreenTransitions.remove(ObjectIdentifier(window))
-        (window as? SessionWindow)?.useWindowedDragBehavior()
-    }
     private func confirmShellExit(_ windows: [OpenSession], quitting: Bool) -> Bool {
         let names = windows.compactMap { session -> String? in
             guard let terminal = session.terminal, terminal.hasTemporaryConnection else { return nil }
@@ -410,25 +366,14 @@ struct LauncherError: LocalizedError {
         alert.addButton(withTitle: quitting ? "Disconnect and Quit" : "Disconnect")
         return alert.runModal() == .alertSecondButtonReturn
     }
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        confirmShellExit(sessions.values.filter { $0.window === sender }, quitting: false)
-    }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         confirmShellExit(Array(sessions.values), quitting: true) ? .terminateNow : .terminateCancel
     }
-    func windowWillClose(_ notification: Notification) {
-        if let w = notification.object as? NSWindow, let item = sessions.first(where: { $0.value.window === w }) {
-            savePlacement(w); fallbackFrames.removeValue(forKey: ObjectIdentifier(w))
-            fullScreenTransitions.remove(ObjectIdentifier(w))
-            (w as? SessionWindow)?.leavePresentation()
-            item.value.close(); sessions.removeValue(forKey: item.key)
-            if grouping?.host === w || grouping?.exiting === w { grouping = nil }
-        }
+    func applicationDidChangeScreenParameters(_ notification: Notification) { nodeViews.displaysChanged() }
+    func applicationWillTerminate(_ notification: Notification) {
+        nodeViews.saveAll()
+        for session in sessions.values { session.close() }
     }
-    func applicationDidChangeScreenParameters(_ notification: Notification) {
-        for session in sessions.values { session.window.displaysChanged() }
-    }
-    func applicationWillTerminate(_ notification: Notification) { for session in sessions.values { savePlacement(session.window); session.close() } }
     @objc func showList() {
         if window == nil {
             let w = makeWindow("All Computers", size: NSSize(width: 740,height: 490))
@@ -443,58 +388,11 @@ struct LauncherError: LocalizedError {
         if let window { present(window) }
     }
 
-    private var sessionWindows: [SessionWindow] {
-        sessions.values.map(\.window).sorted {
-            $0.title.localizedStandardCompare($1.title) == .orderedAscending
-        }
-    }
+    @objc func groupSessionWindows(_ sender: Any?) { nodeViews.regroup() }
 
-    var canGroupSessions: Bool {
-        let windows = sessionWindows
-        guard grouping == nil, windows.count > 1 else { return false }
-        return (windows.first?.tabbedWindows?.count ?? 0) < windows.count
-    }
-
-    @objc func groupSessionWindows(_ sender: Any?) {
-        guard canGroupSessions else { return }
-        let windows = sessionWindows
-        let host = NSApp.orderedWindows.lazy.compactMap { visible in
-            windows.first { $0.visibleSessionWindow === visible }
-        }.first ?? windows[0]
-        windows.forEach(savePlacement)
-        grouping = SessionGrouping(host: host, windows: windows,
-                                   restoreFullScreen: host.visibleSessionWindow !== host || host.styleMask.contains(.fullScreen),
-                                   display: host.visibleSessionWindow.screen)
-        for window in windows {
-            window.leavePresentation()
-            if window.isMiniaturized { window.deminiaturize(nil) }
-        }
-        finishGroupingSessions()
-    }
-
-    private func finishGroupingSessions() {
-        guard let request = grouping, request.exiting == nil else { return }
-        let windows = request.windows.filter { w in sessions.values.contains { $0.window === w } }
-        guard windows.count > 1, windows.contains(request.host) else { grouping = nil; return }
-        // AppKit moves a full-screen group between Spaces asynchronously.
-        // Wait for each delegate completion before moving any of its tabs.
-        if let window = windows.first(where: { $0.styleMask.contains(.fullScreen) }) {
-            let selected = window.tabGroup?.selectedWindow as? SessionWindow ?? window
-            grouping?.exiting = selected
-            selected.toggleFullScreen(nil)
-            return
-        }
-        let host = request.host
-        if request.restoreFullScreen, let display = request.display, host.screen != display {
-            host.setFrameOrigin(NSPoint(x: display.frame.midX - host.frame.width / 2,
-                                        y: display.frame.midY - host.frame.height / 2))
-        }
-        present(host)
-        for window in windows where window !== host && !(host.tabbedWindows ?? []).contains(window) {
-            host.addTabbedWindow(window, ordered: .above)
-        }
-        present(host)
-        grouping = nil
-        if request.restoreFullScreen { host.toggleFullScreen(nil) }
+    @objc func moveSessionTab(_ sender: NSMenuItem) {
+        guard let window = NSApp.keyWindow as? SessionWindow,
+              let screen = sender.representedObject as? NSScreen, screen != window.screen else { return }
+        nodeViews.move(window, to: screen)
     }
 }

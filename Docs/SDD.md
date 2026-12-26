@@ -24,6 +24,8 @@ The installer invokes Xcode with pinned packages. It verifies the product, copie
 
 ## Session and transport
 
+`Sources/NodeViewTabs.swift` groups session windows by the display of each native tab group's selected window. The launcher stays separate. A widget, card or menu request selects the existing window for the node ID and session kind. Selection waits for full-screen and minimize transitions to settle. Each tab keeps its own content view, first responder and close action. `WindowPlacement.swift` saves the group's windowed geometry separately for each node and kind. The display canvas treats inactive tabs as hidden even when AppKit lists their windows as visible.
+
 1. A user chooses Desktop or Terminal. The app looks up a session by card and kind. A changed destination requires reopening the old session. Each window owns its input focus and connection lifetime.
 2. For screen sharing, `Sources/Viewer.swift` selects Mac authentication, trusted TLS or a custom SSH transport. The app creates `ShellTunnel` for the selected card only. It opens a direct TCP/IP channel to the remote computer's loopback screen port. No local listener or external SSH process is required. A tunnel failure never switches to a direct VNC session.
 3. `Client/Sources/ShellAccess.swift` checks the presented public fingerprint against a host-and-port pin. A new host needs explicit confirmation. Recheck the pin after awaiting the sheet so a concurrent window cannot silently replace it. A rejected or changed key stops authentication. The screen and shell logins have independent storage and pin checks.

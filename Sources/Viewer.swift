@@ -154,7 +154,7 @@ import NodeSSH
             && session.connectionState.isConnected && !session.hasPresentedStandardPicture
     }
     private var focused: Bool {
-        sharing && NSApp.isActive && sessionWindow?.visibleSessionWindow.isKeyWindow == true
+        sharing && NSApp.isActive && sessionWindow?.isKeyWindow == true
     }
     var verifiesMacText: Bool {
         node.viewerMode == .apple && usesNativeClipboard &&
@@ -722,8 +722,6 @@ struct ViewerPane: View {
                 Spacer()
             }
         }
-        .padding(.top, viewer.showingFullDisplay ? max(NSStatusBar.system.thickness,
-                     viewer.sessionWindow?.visibleSessionWindow.screen?.safeAreaInsets.top ?? 0) : 0)
         .frame(minWidth: 480, maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
         .onChange(of: [viewer.session.framebufferWidth, viewer.session.framebufferHeight]) { _, _ in
             viewer.updateMotion()

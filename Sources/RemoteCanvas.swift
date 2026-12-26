@@ -238,7 +238,10 @@ final class Canvas: NSView {
 
     private func updateDisplayVisibility(woke: Bool = false) {
         guard let window else { return }
-        let visible = !window.isMiniaturized && !isHiddenOrHasHiddenAncestor
+        // AppKit can report inactive tabs as visible windows. Stream only
+        // the selected tab on each display, including a visible non-key one.
+        let selected = window.tabGroup?.selectedWindow.map { $0 === window } ?? true
+        let visible = selected && !window.isMiniaturized && !isHiddenOrHasHiddenAncestor
             && (window.occlusionState.contains(.visible) || window.isKeyWindow)
         if visible {
             attachDisplayLayers()

@@ -201,7 +201,7 @@ struct HostTrustControls: View {
                   HostKeys.stored(host: target.host, port: target.port) == previous else { throw SSHFailure.keyChanged }
         }
         try await HostKeys.verify(key.fingerprint, host: target.host, port: target.port) {
-            guard let parent = self.window?.visibleSessionWindow, self.current == request,
+            guard let parent = self.window, self.current == request,
                   parent.isVisible, parent.attachedSheet == nil else { throw SSHFailure.untrusted }
             let alert = NSAlert()
             alert.alertStyle = .warning

@@ -1,6 +1,12 @@
 # Remote Nodes changelog
 
-**2.6.1 (36) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+**2.6.2 (37) is the current source build.** Install from a checkout or source ZIP using [the installation guide](INSTALL.md). There is no prebuilt binary associated with this entry.
+
+## 2.6.2 (37)
+
+- Group desktops and terminals into one Node View per display. All Computers stays separate.
+- Open an existing connection from a card, menu or widget to select its tab, including when the window is minimized or full screen.
+- Use **Window → Move Tab to Display** to move a single session. Reopening that session uses its saved display.
 
 ## 2.6.1 (36)
 

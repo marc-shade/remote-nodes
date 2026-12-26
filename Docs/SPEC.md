@@ -6,6 +6,9 @@
 
 | ID | Exercise | Required outcome |
 | --- | --- | --- |
+| TAB-1 | Open two desktops and a terminal on one display | One Node View contains three tabs. All Computers stays separate. Closing one tab preserves its siblings |
+| TAB-2 | Open an existing connection from its card, menu or Direct widget while minimized or full screen | Restore the correct display, select the requested tab and keep its original connection |
+| TAB-3 | Move a tab between monitors, then close and reopen it | Leave the other tabs on their display. Restore the moved session to its destination. Track desktop and terminal placement separately |
 | CAT-1 | Start with an empty container, add a computer, save and reopen | A clear first action appears. No developer computers appear. The user sees the same card with its original ID after relaunch |
 | CAT-2 | Change a name, category or portrait, then cancel | Neither the saved catalog nor the widget changes. Saving once commits the edit |
 | CAT-3 | Move cards across rows, create and reorder categories, then hide categories and freely reorder | Changes survive relaunch. Searching does not overwrite either saved order. Dragging never starts a connection |
@@ -47,6 +50,8 @@
 | SRC-6 | Create a development preview and verify the mounted copy and its checksum | Copied executable passes both architecture checks after detach. Keep this image private |
 
 ## Run the checks
+
+Run `python3 -B Tests/Windows/run.py` on an unlocked Mac after 15 seconds of idle time. The private AppKit windows briefly take focus and use local controls only. The runner stops on input and reports exit 75 if interrupted. Use a second display for the transfer checks and `--arch x86_64` to exercise the Intel slice on a Mac with Rosetta. The test covers tab handling independently of real network login and WidgetKit delivery.
 
 Use full Xcode on macOS. Run the following from the repository root. The second source check compares the bundled notices to the exact package checkouts downloaded by the Local build. Use an empty destination for each install run.
 

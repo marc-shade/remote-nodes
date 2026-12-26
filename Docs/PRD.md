@@ -9,6 +9,7 @@
 | First launch | An empty list with a clear way to add a computer. No bundled accounts or saved destinations |
 | Connections | Mac screen sharing, VNC with trusted TLS, VNC over SSH and a standalone SSH terminal |
 | Organization | Drag cards, create categories, search and switch to a flat grid |
+| Node View | Group sessions into one tabbed window per display, including full screen. Select the matching session on repeated opens. Move an individual tab between displays |
 | Artwork | Initials, a file, Image Playground where supported or an explicit copy and paste of a drawing |
 | Local | No signing account required. Session logins and a private list |
 | Direct | Desktop widget. Saved passwords and device keys available with matching provisioning |

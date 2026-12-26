@@ -68,7 +68,14 @@ extension App: NSMenuDelegate, NSMenuItemValidation, NSToolbarDelegate, NSSearch
         command(windows, "Minimize", #selector(NSWindow.performMiniaturize(_:)), key: "m")
         command(windows, "Zoom", #selector(NSWindow.performZoom(_:)))
         windows.addItem(.separator())
-        command(windows, "Group Session Windows", #selector(groupSessionWindows(_:)), target: self)
+        command(windows, "Show Previous Tab", #selector(NSWindow.selectPreviousTab(_:)), key: "\t", modifiers: [.control, .shift])
+        command(windows, "Show Next Tab", #selector(NSWindow.selectNextTab(_:)), key: "\t", modifiers: [.control])
+        let displays = NSMenu(title: "Move Tab to Display")
+        displays.delegate = self
+        displaysMenu = displays
+        windows.addItem(withTitle: displays.title, action: nil, keyEquivalent: "").submenu = displays
+        command(windows, "Group Sessions by Display", #selector(groupSessionWindows(_:)), target: self)
+        windows.addItem(.separator())
         command(windows, "All Computers", #selector(showList), key: "l", target: self)
         command(windows, "Bring All to Front", #selector(NSApplication.arrangeInFront(_:)))
         NSApp.windowsMenu = windows
@@ -98,7 +105,12 @@ extension App: NSMenuDelegate, NSMenuItemValidation, NSToolbarDelegate, NSSearch
             .contains(where: { $0 == menuItem.action }) {
             return store.sheet == nil && store.categoryEditor == nil
         }
-        return menuItem.action != #selector(groupSessionWindows(_:)) || canGroupSessions
+        if menuItem.action == #selector(moveSessionTab(_:)) {
+            guard let window = NSApp.keyWindow as? SessionWindow,
+                  let screen = menuItem.representedObject as? NSScreen else { return false }
+            return screen != window.screen && NSScreen.screens.contains(screen)
+        }
+        return menuItem.action != #selector(groupSessionWindows(_:)) || NSApp.keyWindow is SessionWindow
     }
 
     private func populateComputers(_ menu: NSMenu) {
@@ -117,6 +129,16 @@ extension App: NSMenuDelegate, NSMenuItemValidation, NSToolbarDelegate, NSSearch
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if menu === displaysMenu {
+            for (index, screen) in NSScreen.screens.enumerated() {
+                let item = menu.addItem(withTitle: "\(index + 1). \(screen.localizedName)",
+                                        action: #selector(moveSessionTab(_:)), keyEquivalent: "")
+                item.representedObject = screen
+                item.state = screen == (NSApp.keyWindow as? SessionWindow)?.screen ? .on : .off
+                item.target = self
+            }
+            return
+        }
         if menu === computersMenu {
             populateComputers(menu)
             if menu.items.isEmpty { command(menu, "Add Computer…", #selector(addComputer), target: self) }

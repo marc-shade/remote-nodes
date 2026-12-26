@@ -20,30 +20,42 @@ extension NSView {
 }
 
 @MainActor final class SessionWindow: NSWindow {
+    /// AppKit may constrain a newly created window to the key display before
+    /// it is ordered in. Place it using global coordinates after initialization.
+    static func make(title: String, on screen: NSScreen? = NSScreen.main) -> SessionWindow {
+        let window = SessionWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 650),
+                                   styleMask: [.titled, .closable, .resizable, .miniaturizable],
+                                   backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.title = title
+        if let area = screen?.visibleFrame {
+            let size = CGSize(width: min(window.frame.width, area.width), height: min(window.frame.height, area.height))
+            window.setFrame(CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2,
+                                   width: size.width, height: size.height), display: false)
+        } else {
+            window.center()
+        }
+        return window
+    }
+
     private struct Drag {
         let source: CGDirectDisplayID?
         let start: CGPoint
-        let horizontalFraction: CGFloat
-        let distanceFromTop: CGFloat
+        let frame: CGRect
         let wasFullScreen: Bool
-        let returnFrame: CGRect?
+        let grouped: Bool
         var moved = false
     }
-    private struct Drop {
-        let screenID: CGDirectDisplayID?
-        let point: CGPoint
-        let drag: Drag
-        let enterFullScreen: Bool
-    }
     private var drag: Drag?
-    private var presentation: DisplayPanel?
-    var visibleSessionWindow: NSWindow { presentation ?? self }
-    private var pendingDrop: Drop?
-    var movingBetweenDisplays: Bool { drag?.moved == true || pendingDrop != nil || presentation != nil }
+    var isDraggingSession: Bool { drag != nil }
     var presentationChanged: ((Bool) -> Void)?
+    var fullDisplay = false {
+        didSet { if fullDisplay != oldValue { presentationChanged?(fullDisplay) } }
+    }
+    var didDropWindow: ((SessionWindow, NSScreen, CGPoint, Bool) -> Void)?
+    var regroup: (() -> Void)?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
-    var didDropWindow: ((NSWindow) -> Void)?
 
     private func desktopPoint(_ event: NSEvent) -> CGPoint {
         if let point = event.cgEvent?.location, let primary = NSScreen.screens.first {
@@ -53,27 +65,11 @@ extension NSView {
     }
 
     func beginLocalDrag(_ event: NSEvent) {
-        let visible = visibleSessionWindow
-        guard pendingDrop == nil, let screen = visible.screen else { return }
-        let frame = visible.frame
-        let p = desktopPoint(event)
-        drag = Drag(source: screen.displayID, start: p,
-                    horizontalFraction: (p.x - frame.minX) / max(1, frame.width),
-                    distanceFromTop: frame.maxY - p.y, wasFullScreen: presentation != nil || styleMask.contains(.fullScreen),
-                    returnFrame: presentation?.returnFrame ?? (styleMask.contains(.fullScreen) ? nil : frame))
+        guard let screen else { return }
+        drag = Drag(source: screen.displayID, start: desktopPoint(event), frame: frame,
+                    wasFullScreen: styleMask.contains(.fullScreen), grouped: (tabGroup?.windows.count ?? 0) > 1)
         NSApp.activate()
-        visible.makeKeyAndOrderFront(nil)
-    }
-
-    private func move(to point: CGPoint, holding drag: Drag) {
-        setFrameOrigin(CGPoint(x: point.x - drag.horizontalFraction * frame.width,
-                               y: point.y + drag.distanceFromTop - frame.height))
-    }
-
-    fileprivate func handlePanelDrag(_ event: NSEvent) -> Bool {
-        guard drag != nil, event.type == .leftMouseDragged || event.type == .leftMouseUp else { return false }
-        track(event)
-        return true
+        makeKeyAndOrderFront(nil)
     }
 
     private func track(_ event: NSEvent) {
@@ -87,123 +83,51 @@ extension NSView {
             }
             current.moved = true
             drag = current
-            if !current.wasFullScreen {
-                // Keep the window under the pointer while crossing another app's Space.
+            if !current.wasFullScreen && !current.grouped {
                 collectionBehavior = [.canJoinAllApplications, .canJoinAllSpaces, .fullScreenAuxiliary]
             }
         }
-        if !current.wasFullScreen { move(to: p, holding: current) }
+        let target = NSScreen.screens.first { $0.frame.contains(p) }
+        let crossDisplay = target != nil && target?.displayID != current.source
+        if !current.wasFullScreen {
+            // A grip moves just one tab to a different display. Leave the other
+            // tabs in their original position when the pointer crosses the edge.
+            let point = CGPoint(x: current.frame.minX + p.x - current.start.x,
+                                y: current.frame.minY + p.y - current.start.y)
+            setFrameOrigin(current.grouped && crossDisplay ? current.frame.origin : point)
+        }
         guard released else { return }
         drag = nil
-        guard let target = NSScreen.screens.first(where: { $0.frame.contains(p) }),
-              target.displayID != current.source else {
-            if !current.wasFullScreen {
-                collectionBehavior = [.fullScreenPrimary]
-                didDropWindow?(self)
-            }
-            return
-        }
-        let drop = Drop(screenID: target.displayID, point: p, drag: current,
-                        enterFullScreen: current.wasFullScreen)
-        if presentation != nil {
-            leavePresentation()
-            finish(drop)
-        } else if current.wasFullScreen {
-            pendingDrop = drop
-            toggleFullScreen(nil)
+        if !current.wasFullScreen { useWindowedDragBehavior() }
+        guard let target else { regroup?(); return }
+        let full = current.wasFullScreen
+        if crossDisplay {
+            didDropWindow?(self, target, p, full)
         } else {
-            finish(drop)
+            regroup?()
         }
     }
-
-    private func finish(_ drop: Drop) {
-        if !drop.enterFullScreen { useWindowedDragBehavior() }
-        guard let target = NSScreen.screens.first(where: { $0.displayID == drop.screenID }) else { return }
-        move(to: drop.point, holding: drop.drag)
-        if drop.enterFullScreen && screen?.displayID != target.displayID {
-            setFrameOrigin(CGPoint(x: target.frame.midX - frame.width / 2,
-                                   y: target.frame.midY - frame.height / 2))
-        }
-        didDropWindow?(self)
-        guard drop.enterFullScreen, let content = contentView else {
-            makeKeyAndOrderFront(nil)
-            return
-        }
-        if (tabbedWindows?.count ?? 0) > 1 {
-            // The tab strip belongs to AppKit. Take the complete group to a
-            // native full-screen Space on this display so it stays usable.
-            useWindowedDragBehavior()
-            makeKeyAndOrderFront(nil)
-            toggleFullScreen(nil)
-            return
-        }
-
-        // A nonactivating panel can join the other app's active full-screen Space.
-        // Move the existing view so the framebuffer, input and session stay live.
-        let responder = firstResponder as? NSView
-        let panel = DisplayPanel(sessionWindow: self, display: target, returnFrame: drop.drag.returnFrame ?? frame)
-        presentation = panel
-        contentView = nil
-        panel.contentView = content
-        panel.setFrame(target.frame, display: true)
-        orderOut(nil)
-        presentationChanged?(true)
-        NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
-        panel.orderFrontRegardless()
-        if let responder, responder.window === panel { panel.makeFirstResponder(responder) }
-    }
-
-    func leavePresentation() {
-        guard let panel = presentation else { return }
-        let content = panel.contentView
-        let responder = panel.firstResponder as? NSView
-        panel.contentView = nil
-        panel.orderOut(nil)
-        contentView = content
-        setFrame(panel.returnFrame, display: true)
-        if let responder, responder.window === self { makeFirstResponder(responder) }
-        presentation = nil
-        presentationChanged?(false)
-        useWindowedDragBehavior()
-    }
-
-    func displaysChanged() {
-        guard let panel = presentation else { return }
-        if let target = NSScreen.screens.first(where: { $0.displayID == panel.displayID }) {
-            panel.setFrame(target.frame, display: true)
-        } else {
-            leavePresentation()
-            if let screen = NSScreen.main { setFrame(constrainFrameRect(frame, to: screen), display: true) }
-            makeKeyAndOrderFront(nil)
-        }
-    }
-
-    func didLeaveFullScreen() {
-        useWindowedDragBehavior()
-        guard let drop = pendingDrop else { return }
-        pendingDrop = nil
-        DispatchQueue.main.async { [weak self] in self?.finish(drop) }
-    }
-    func failedToLeaveFullScreen() { pendingDrop = nil }
 
     func useWindowedDragBehavior() {
-        // WindowServer can otherwise swallow a title-bar drag and its mouse-up.
-        // SessionWindow handles that area and the grip, including cross-Space drops.
+        // Keep title-bar drags and their mouse-up together across Spaces.
         isMovable = false
         collectionBehavior = [.fullScreenPrimary]
     }
 
-    override func toggleFullScreen(_ sender: Any?) {
-        if presentation != nil {
-            leavePresentation()
-            didDropWindow?(self)
-            makeKeyAndOrderFront(nil)
-        } else {
-            isMovable = true
-            super.toggleFullScreen(sender)
-        }
+    func cancelInterruptedDrag() {
+        // A Space switch can consume the mouse-up. Never let a stale drag
+        // keep a later widget request from selecting a different session.
+        guard let prior = drag, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+        drag = nil
+        if !prior.wasFullScreen { useWindowedDragBehavior() }
     }
+
+    override func toggleFullScreen(_ sender: Any?) {
+        isMovable = true
+        super.toggleFullScreen(sender)
+    }
+
+    override func mergeAllWindows(_ sender: Any?) { regroup?() }
 
     private func isTitleBackground(_ event: NSEvent) -> Bool {
         let p = event.locationInWindow
@@ -233,7 +157,9 @@ extension NSView {
 
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
         switch item.action {
-        case #selector(selectNextTab(_:)), #selector(selectPreviousTab(_:)), #selector(moveTabToNewWindow(_:)):
+        case #selector(moveTabToNewWindow(_:)), #selector(mergeAllWindows(_:)):
+            return false
+        case #selector(selectNextTab(_:)), #selector(selectPreviousTab(_:)):
             return (tabbedWindows?.count ?? 0) > 1
         default:
             return super.validateUserInterfaceItem(item)
@@ -263,52 +189,17 @@ extension NSView {
     }
 }
 
-@MainActor private final class DisplayPanel: NSPanel {
-    weak var sessionWindow: SessionWindow?
-    let displayID: CGDirectDisplayID?
-    override var canBecomeKey: Bool { true }
-
-    let returnFrame: CGRect
-
-    init(sessionWindow: SessionWindow, display: NSScreen, returnFrame: CGRect) {
-        self.returnFrame = returnFrame
-        self.sessionWindow = sessionWindow
-        self.displayID = display.displayID
-        super.init(contentRect: display.frame, styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
-        title = sessionWindow.title
-        setAccessibilityLabel(sessionWindow.title)
-        hidesOnDeactivate = false
-        becomesKeyOnlyIfNeeded = false
-        isFloatingPanel = true
-        hasShadow = false
-        level = .floating
-        collectionBehavior = [.canJoinAllApplications, .canJoinAllSpaces, .fullScreenAuxiliary]
-    }
-
-    override func sendEvent(_ event: NSEvent) {
-        if sessionWindow?.handlePanelDrag(event) == true { return }
-        super.sendEvent(event)
-    }
-    override func toggleFullScreen(_ sender: Any?) { sessionWindow?.toggleFullScreen(sender) }
-    override func performClose(_ sender: Any?) {
-        guard let owner = sessionWindow, owner.delegate?.windowShouldClose?(owner) != false else { return }
-        owner.close()
-    }
-}
-
 struct SessionDragArea: NSViewRepresentable {
     final class Grip: NSView {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override var mouseDownCanMoveWindow: Bool { false }
         override func mouseDown(with event: NSEvent) {
-            let session = (window as? DisplayPanel)?.sessionWindow ?? window as? SessionWindow
-            session?.beginLocalDrag(event)
+            (window as? SessionWindow)?.beginLocalDrag(event)
         }
     }
     func makeNSView(context: Context) -> Grip {
         let view = Grip()
-        view.toolTip = "Drag to another display. Drop over a full-screen app to enter full screen."
+        view.toolTip = "Drag this tab to another display to join its Node View."
         return view
     }
     func updateNSView(_ view: Grip, context: Context) {}
